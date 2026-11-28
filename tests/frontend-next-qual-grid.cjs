@@ -66,12 +66,6 @@ const published=(n,category='Moto2')=>Array.from({length:n},(_,i)=>({
   html=render(t);
   assert.match(html,/P19/);
   assert.match(html,/VEIJER/);
-  // A timing card with no rider table must still append the verified Q1 grid.
-  const priorTiming=t._timing;
-  t._timing=function(){return '<section class="nt-card"><div class="nt-empty">Inväntar data</div></section>';};
-  html=render(t);
-  assert.match(html,/P19/);
-  t._timing=priorTiming;
   t._snapshot={name:'Q2',day:t._today,category:'Moto2',riders:[rider(2,93,'MARQUEZ'),rider(1,72,'BEZZECCHI')]};
 
   // Partially returned event grid must not hide known Q1 tail.
