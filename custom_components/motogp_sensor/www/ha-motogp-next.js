@@ -1889,14 +1889,15 @@ function historicalHtml(card){
   const entry=circuit&&HISTORIC_WEEKENDS[circuit.id]?.[year];
   if(!entry||entry.year!==year-1)return '';
   const record=value=>Array.isArray(value)&&value.length===2?esc(value[0])+' · '+esc(value[1]):'—';
-  // Explicit class-scoped historical record from Results; curated previous year is fallback.
+  // This panel is the home for historical class circuit records. Prefer typed
+  // Results records for the displayed event; keep 2025 verified facts as fallback.
   const official=attrs.records_by_category||{};
   const absolute=(klass,fallback)=>{
     const rows=official[klass];
     const valid=Array.isArray(rows)?rows.filter(r=>
       ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME']
       .includes(String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&
-      /^(?:\d{1,2}[:'])?\d{1,2}\.\d{3}$/.test(String(r?.time||''))):[];
+      /^(?:\\d{1,2}[:'])?\\d{1,2}\\.\\d{3}$/.test(String(r?.time||''))):[];
     return valid.length===1?esc(String(valid[0].rider||'—'))+' · '+esc(String(valid[0].time)):
       record(fallback);
   };
