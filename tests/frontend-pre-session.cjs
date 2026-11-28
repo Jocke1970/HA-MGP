@@ -88,7 +88,7 @@ assert.match(html,/Pole · aktuellt kval/);
 assert.match(html,/1&#39;45\.652/);
 assert.doesNotMatch(html,/Absolut varvrekord/);
 assert.doesNotMatch(html,/TEST RECORD HOLDER/);
-assert.match(html,/2025/,'record year shown when supplied');
+assert.doesNotMatch(html,/TEST RECORD HOLDER · 2025/,'absolute record belongs in history panel');
 assert.match(html,/1&#39;43\.111/);
 assert.doesNotMatch(html,/1&#39;44\.999/,'historical pole record must not masquerade as this qualifying lap');
 assert.match(html,/Publicerad startgrid/);
