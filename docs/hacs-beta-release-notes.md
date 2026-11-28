@@ -1,16 +1,17 @@
-# HA-MGP 2026.11.0b51 – Startgrid, historik och rekord
+# HA-MGP 2026.11.0b52 – manuell timingdiagnostik + automatisk redundans
 
-**HACS beta:** `2026.11.0b51` · **Frontend:** `0.3.0-dev.100`
+**HACS beta:** `2026.11.0b52` · **Frontend:** `0.3.0-dev.101`
 
-## Nytt sedan b50
-- **MotoGP Sprint / Race:** kommande startgrid får företräde vid T−15 min, även om föregående Moto2 Q2 har kvar en gammal schemastatus. Verifierad live-data har högsta prioritet.
-- **Historikpanelen:** explicit öppna/stäng med knappen **✕ Stäng**. En sensoruppdatering ska inte kollapsa rekordpanelen.
-- **Rekordinformation:** absolut banrekord per klass visas i historikpanelen, med klassmatchade, verifierade rekord från Results API när dessa finns. Valencia 2025-källorna fungerar som historiskt fallbackunderlag. 
-- **Livetiming-header:** aktuell pole-tid och snabbaste racevarv när verifierade värden finns; absolutrekord dubbleras inte här.
-- **Inför Sprint/Race:** pole/race-info visas även om fullständig publicerad grid saknas. Inga rekord eller tider hittas på.
-- **Tidigare b50:** Q1-utslagna visas under Q2 även utan Q2-tid.
+## Nytt
+- **⏺ Starta loggning** i livetimingens header, synlig när feed och HA WebSocket finns.
+- När backend bekräftat start ersätts knappen med **🔴 Spelar in** och en liten **Stoppa**-knapp.
+- Automatisk reservstart vid verifierat aktivt pass efter 20 sekunder om manuell start inte skett; inga parallella inspelningar.
+- 2 minuter tidsbegränsad förbuffert i minnet. På start skrivs matchande förbuffert till JSONL under `/config/motogp_data/api_diagnostics/first_laps/`.
+- Befintliga Pulselive-uppdateringar används utan extra API-pollning. Status, position, varvräknare, senaste varv, luckor och sektorliknande observerade fält loggas endast som källdata; inga sektortider hittas på. Råa fältvärden loggas bara när TV-delay är 0 sekunder.
+- Begränsad filstorlek, session- och klassfencing, administratörskrav, No Spoiler-spärr; manuellt stopp hindrar automatisk omstart i samma pass.
+- Tidigare b51-behavior för Sprint-gridden, rekordpanelen, Q1/Q2 och T−15 kvarstår.
 
-## Test i HA
-Testa Moto2 Q2 → MotoGP Sprint vid T−15 min, Q1-tail, T−15-startgrid med kvaltider, historikpanelens Stäng och omrendering, klassens absolutrekord, headers pole/race samt No Spoiler och mobilbredd.
+## Kontroll i HA
+Verifiera att b52 / dev.101 laddats, testa **Starta loggning → Spelar in**, manuellt stopp, auto-reservstart nästa pass, förändring från 13 till 12 varv och att inspelningsfil innehåller pre-first-lap data. Jämför tidsstämplade kandidatfält med klassens verkliga sektortider; förändringsmönster ensamma är inte bevis.
 
-**Rollback:** `2026.11.0b50`. **main** oförändrad.
+Rollback: `2026.11.0b51`. `main` oförändrad.
