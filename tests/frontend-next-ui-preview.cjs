@@ -62,6 +62,24 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   timing._hass.states.laps={state:'18',attributes:{num_laps:18}};
   timing._hass.states['input_number.motogp_tv_delay_seconds']={
     state:'0',attributes:{min:0,max:180,step:5}};
+  const captureCalls=[];
+  let captureActive=false;
+  timing._hass.callWS=async request=>{
+    captureCalls.push(request);
+    if(request.action==='start')captureActive=true;
+    if(request.action==='stop')captureActive=false;
+    return {active:captureActive,method:captureActive?'manual':''};
+  };
+  assert.match(timing._timing(),/data-mgp-capture-start/);
+  timing._click({target:{closest:selector=>selector==='[data-mgp-capture-start]'?{}:null}});
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(captureCalls.some(x=>x.action==='start'),true);
+  assert.match(timing._timing(),/Spelar in/);
+  assert.doesNotMatch(timing._timing(),/data-mgp-capture-start/);
+  timing._click({target:{closest:selector=>selector==='[data-mgp-capture-stop]'?{}:null}});
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(captureCalls.some(x=>x.action==='stop'),true);
+  assert.match(timing._timing(),/data-mgp-capture-start/);
   let delayHtml=timing._timing();
   assert.match(delayHtml,/TV-delay 0 s/,'TV-delay button shows HA helper value');
   timing._tvDelayOpen=true;
