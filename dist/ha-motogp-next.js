@@ -1,4 +1,4 @@
-/* MotoGP Next SINGLE Lovelace resource | build next-one-20261128-02 | read only. */
+/* MotoGP Next SINGLE Lovelace resource | build next-one-20261128-03 | read only. */
 /* MotoGP Next: isolated frontend for motogp-test. No HA writes or service calls. */
 (() => {
   'use strict';
@@ -334,9 +334,9 @@
       this._track(now,race);
       const event=valid(race?.state)?race.state:'Inget evenemang tillgängligt';
       const meta=[a.circuit,a.country,a.date_start&&a.date_end?dateRange(a.date_start,a.date_end):''].filter(valid);
-      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.97</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
+      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.98</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
         this._schedule(race,now)+`<div class="root">${this._weather()}${this._timing()}</div>`+
-        `<div class="foot">HA-MGP UI · 0.3.0-dev.97 · UI-preview</div></div>`;
+        `<div class="foot">HA-MGP UI · 0.3.0-dev.98 · UI-preview</div></div>`;
     }
     getCardSize(){return 8;}
     getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
@@ -3769,7 +3769,12 @@ function upcoming(card){
  // briefly until a matching and TV-delay-approved live snapshot arrives.
  const pending=available.filter(x=>x.at<=now&&now-x.at<=45*60000)
   .sort((x,y)=>y.at-x.at);
- return {next:pending[0]||future[0]||null,attrs:a};
+ // A stale Q1/Q2 calendar status must not block an upcoming Sprint/Race grid.
+ // Only promote the next race within the explicit 15-minute prestart window;
+ // verified live timing still takes precedence in before().
+ const raceSoon=future.find(x=>x.at-now<=15*60000&&
+   /^(race|sprint)$/i.test(label(x.s.name||x.s.type)));
+ return {next:raceSoon||pending[0]||future[0]||null,attrs:a};
 }
 function rowsFor(session,attrs){
  const category=String(session.category||'');
@@ -3809,7 +3814,7 @@ function rowsFor(session,attrs){
 }
 function before(card,next,attrs){
  const s=next?.s;
- if(!s||card._live||card._spoiler?.()||next.at-Date.now()>30*60000)return null;
+ if(!s||card._live||card._spoiler?.()||next.at-Date.now()>15*60000)return null;
  // Once this exact session has a verified finished timing snapshot,
  // never resurrect its pre-race grid due to stale calendar status.
  const status=card._hass?.states?.[card._ids.status];
