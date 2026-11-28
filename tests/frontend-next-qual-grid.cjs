@@ -56,6 +56,24 @@ const published=(n,category='Moto2')=>Array.from({length:n},(_,i)=>({
   assert.doesNotMatch(html,/Publicerad startgrid/);
   t._render();assert.equal(styles,1);
 
+  // Q2 without a valid timing lap: verified Q1 eliminated riders remain visible.
+  t._snapshot={name:'Q2',day:t._today,category:'Moto2',riders:[]};
+  html=render(t);
+  assert.match(html,/Q1 · ej vidare · från P19/);
+  assert.match(html,/HOLGADO/);
+  assert.doesNotMatch(html,/Publicerad startgrid/);
+  t._snapshot=null;
+  html=render(t);
+  assert.match(html,/P19/);
+  assert.match(html,/VEIJER/);
+  // A timing card with no rider table must still append the verified Q1 grid.
+  const priorTiming=t._timing;
+  t._timing=function(){return '<section class="nt-card"><div class="nt-empty">Inväntar data</div></section>';};
+  html=render(t);
+  assert.match(html,/P19/);
+  t._timing=priorTiming;
+  t._snapshot={name:'Q2',day:t._today,category:'Moto2',riders:[rider(2,93,'MARQUEZ'),rider(1,72,'BEZZECCHI')]};
+
   // Partially returned event grid must not hide known Q1 tail.
   attrs(t).start_grids.Moto2=published(18);
   html=render(t);
