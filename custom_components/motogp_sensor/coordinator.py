@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 from .api import MotogpApiClient, MotogpApiError
 from .api_diagnostics import PulseliveDiagnostics
 from .api_event_archive import PulseliveEventArchive, DiagnosticArchiveError
+from .timing_capture import TimingCapture
 from .session_lap_archive import ArchiveError, SessionLapArchive
 from .session_status_overlay import observe_session_status, refreshed_results_statuses
 from .qualifying_grid import q1_eliminated_rows
@@ -88,6 +89,7 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.api = api
         self.api_diagnostics = PulseliveDiagnostics()
+        self.timing_capture = TimingCapture(hass.config.path('motogp_data'))
         self._api_event_archive = PulseliveEventArchive(hass.config.path("motogp_data"))
         # Backend-owned archive: no UI, sensor-property or helper dependency.
         self._session_lap_archive = SessionLapArchive(hass.config.path("motogp_data"))
@@ -279,6 +281,7 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # 1. Live timing (with source fallback)
         live: dict[str, Any] | None = None
+        payload: dict[str, Any] | None = None
         live_online = False
         try:
             payload = await self.api.async_get_live_timing(self.live_source)
@@ -384,6 +387,26 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.static.get("weekend_sessions_all"),
             )
         self.static["session_status_by_category"] = self._observed_session_status
+        # Reuse the current polling cadence; never add a capture-only API poll.
+        # Sector-shaped raw keys are retained only when the TV delay is zero.
+        capture_rows = self.timing_capture.observe(
+            live, dt_util.utcnow(),
+            raw=payload if live is not None and
+                self._tv_delay_effective_seconds == 0 and
+                live.get("tv_delay_ready") is True and
+                isinstance(payload, dict) else None,
+            auto=not self.no_spoiler,
+        )
+        if capture_rows and not self.no_spoiler:
+            try:
+                await self.hass.async_add_executor_job(
+                    self.timing_capture.write, capture_rows
+                )
+            except (OSError, ValueError) as err:
+                _LOGGER.warning("Timing capture write failed: %s", err)
+                self.timing_capture.stop()
+        if self.no_spoiler:
+            self.timing_capture.stop()
         diagnostic_events = self.api_diagnostics.observe(live, live_online, dt_util.utcnow())
         if diagnostic_events:
             try:
