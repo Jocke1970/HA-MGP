@@ -154,6 +154,10 @@
     /* Records and observed fastest lap are part of the timing HEADER, not table rows. */
     .mgp-timing-header{border-bottom:1px solid var(--divider-color,#ddd)}
     .mgp-timing-header>.nt-head{width:100%}
+    .mgp-capture-start,.mgp-capture-stop{font:inherit;font-size:11px;font-weight:750;border:1px solid var(--divider-color,#aaa);border-radius:8px;padding:7px 10px;margin:3px 4px 5px 12px;background:var(--secondary-background-color,rgba(127,127,127,.06));color:inherit;cursor:pointer}
+    .mgp-capture-start{border-color:var(--success-color,#169b62);color:var(--success-color,#169b62)}
+    .mgp-capture-running{display:inline-flex;align-items:center;font-size:11px;font-weight:750;padding:7px 8px 7px 14px}
+    .mgp-capture-start:focus-visible,.mgp-capture-stop:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:2px}
     .mgp-timing-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px 16px 10px}
     .mgp-timing-record-chip{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:4px;align-items:center;min-width:0;border:1px solid var(--divider-color,#ddd);border-radius:9px;padding:7px 9px;background:var(--secondary-background-color,rgba(127,127,127,.045))}
     .mgp-timing-record-chip .mgp-record-kind{font-size:9px;font-weight:700;color:var(--secondary-text-color);min-width:0}
@@ -331,7 +335,26 @@
               '<small>Tillåtet intervall: '+min+'–'+max+' s · steg '+increment+' s</small>':
               '<small>Kontrollera input_number.motogp_tv_delay_seconds och dess min/max/step i Home Assistant.</small>')+
             '</div>':'')+'</div>':'';
-        const headerDetails=delayControl+recordChips(this,category);
+        // Capture runs in HA backend. Query status at most every 10 seconds;
+        // never fetch additional live timing from the browser.
+        if(this._live&&typeof this._hass?.callWS==='function'&&
+           (!this._captureProbeAt||Date.now()-this._captureProbeAt>10000)){
+          this._captureProbeAt=Date.now();
+          this._hass.callWS({type:'motogp_sensor/timing_capture',action:'status'}).then(status=>{
+            const before=Boolean(this._captureStatus?.active);
+            this._captureStatus=status;
+            if(before!==Boolean(status?.active))this._render();
+          }).catch(()=>{this._captureStatusError=true;});
+        }
+        const captureControl=this._live&&typeof this._hass?.callWS==='function'?
+          this._captureStatus?.active?
+            '<span class="mgp-capture-running" role="status">🔴 Spelar in · '+esc(this._captureStatus.method||'')+'</span>'+
+              '<button type="button" class="mgp-capture-stop" data-mgp-capture-stop>Stoppa</button>':
+            '<button type="button" class="mgp-capture-start" data-mgp-capture-start'+
+              (this._capturePending?' disabled':'')+'>'+
+              (this._capturePending?'⏳ Startar…':'⏺ Starta loggning')+'</button>':
+          '';
+        const headerDetails=delayControl+captureControl+recordChips(this,category);
         if(headerDetails){
           html=html.replace('<button type="button" class="nt-head"',
             '<div class="mgp-timing-header"><button type="button" class="nt-head"');
@@ -479,6 +502,19 @@
     };
     const oldTimingClick=Timing.prototype._click;
     Timing.prototype._click=function(e){
+      const action=e.target?.closest?.('[data-mgp-capture-start]')?'start':
+        e.target?.closest?.('[data-mgp-capture-stop]')?'stop':null;
+      if(action){
+        if(this._capturePending||this._spoiler()||typeof this._hass?.callWS!=='function')return;
+        this._capturePending=true;this._render();
+        this._hass.callWS({type:'motogp_sensor/timing_capture',action}).then(status=>{
+          this._captureStatus=status;this._capturePending=false;
+          this._captureProbeAt=Date.now();this._render();
+        }).catch(()=>{
+          this._capturePending=false;this._captureStatusError=true;this._render();
+        });
+        return;
+      }
       if(e.target?.closest?.('[data-mgp-tv-delay]')){
         this._tvDelayOpen=!this._tvDelayOpen;
         this._render();
