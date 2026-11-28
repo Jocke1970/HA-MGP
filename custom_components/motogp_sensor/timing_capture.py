@@ -93,6 +93,8 @@ class TimingCapture:
         self.rows = 0
         self.bytes_written = 0
         self._eligible_since: datetime | None = None
+        self._eligible_key: tuple[str, str, str] | None = None
+        self._suppressed_key: tuple[str, str, str] | None = None
         self._last_fingerprint: str | None = None
 
     def status(self) -> dict:
@@ -124,12 +126,16 @@ class TimingCapture:
             self.rows = 0
             self.bytes_written = 0
             self._last_fingerprint = None
+            self._eligible_since = None
+            self._eligible_key = key
             filename = now.strftime("%Y%m%dT%H%M%SZ") + "-" + "-".join(key) + ".jsonl"
             self.path = self.root / filename
             return self.status()
 
     def stop(self) -> dict:
         with self.lock:
+            if self.active:
+                self._suppressed_key = self.key
             self.active = False
             self._eligible_since = None
             return self.status()
@@ -148,7 +154,10 @@ class TimingCapture:
                 while self.buffer and datetime.fromisoformat(self.buffer[0]["observed_utc"]) < cutoff:
                     self.buffer.popleft()
             if not self.active:
-                if auto and current:
+                if key != self._eligible_key:
+                    self._eligible_since = None
+                    self._eligible_key = key
+                if auto and current and key != self._suppressed_key:
                     if self._eligible_since is None:
                         self._eligible_since = now
                     elif now - self._eligible_since >= timedelta(seconds=20):
