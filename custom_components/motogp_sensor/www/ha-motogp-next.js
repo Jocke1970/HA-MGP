@@ -1,4 +1,4 @@
-/* MotoGP Next SINGLE Lovelace resource | build next-one-20261128-04 | read only. */
+/* MotoGP Next SINGLE Lovelace resource | build next-one-20261128-05 | read only. */
 /* MotoGP Next: isolated frontend for motogp-test. No HA writes or service calls. */
 (() => {
   'use strict';
@@ -334,9 +334,9 @@
       this._track(now,race);
       const event=valid(race?.state)?race.state:'Inget evenemang tillgängligt';
       const meta=[a.circuit,a.country,a.date_start&&a.date_end?dateRange(a.date_start,a.date_end):''].filter(valid);
-      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.99</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
+      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.100</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
         this._schedule(race,now)+`<div class="root">${this._weather()}${this._timing()}</div>`+
-        `<div class="foot">HA-MGP UI · 0.3.0-dev.99 · UI-preview</div></div>`;
+        `<div class="foot">HA-MGP UI · 0.3.0-dev.100 · UI-preview</div></div>`;
     }
     getCardSize(){return 8;}
     getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
@@ -1017,7 +1017,7 @@
     if(!['MotoGP','Moto2','Moto3'].includes(category))return '';
     const attrs=card._hass?.states?.[card._ids?.race]?.attributes||{};
     const rows=attrs.records_by_category?.[category];
-    const found=new Map(),names={lap:'Absolut varvrekord',pole:'Pole · aktuellt kval',race:'Bästa racevarv'};
+    const found=new Map(),names={lap:'Absolut varvrekord',pole:'Pole · aktuellt kval',race:'Snabbaste racevarv'};
     const timeOk=time=>/^(?:\d{1,2}[:'])?\d{1,2}\.\d{3}$/.test(time);
     const currentYear=Number(String(attrs.date_start||'').slice(0,4));
     const validYear=year=>Number.isInteger(year)&&year>=1949&&year<=new Date().getFullYear()+1;
@@ -1034,7 +1034,7 @@
     for(const record of Array.isArray(rows)?rows:[]){
       if(!record||typeof record!=='object')continue;
       const type=recordKind(record.type);
-      if(!type||found.has(type))continue;
+      if(type!=='race'||found.has(type))continue;
       const time=String(record.time??'').trim();
       if(!timeOk(time))continue;
       const rider=String(record.rider||'').trim(),year=Number(record.year),speed=Number(record.speed);
@@ -1048,51 +1048,9 @@
       const pole=leaders[0],time=String(pole?.time??'').trim();
       if(timeOk(time))found.set('pole',chip('pole',time,String(pole.rider||'').trim(),currentYear));
     }
-    // A new qualifying or live lap can break the circuit record before the
-    // Results classification publishes a refreshed recordLap. Use verified
-    // current-event inputs only; identify the unratified result as provisional.
-    const toSeconds=raw=>{
-      const m=/^(?:(\d{1,2})[:'])?(\d{1,2})\.(\d{3})$/.exec(String(raw??'').trim());
-      if(!m||Number(m[2])>=60)return null;
-      const n=Number(m[1]||0)*60+Number(m[2])+Number(m[3])/1000;
-      return n>0&&Number.isFinite(n)?n:null;
-    };
-    const published=Array.isArray(rows)?rows.find(r=>
-      recordKind(r?.type)==='lap'&&toSeconds(r?.time)!==null):null;
-    const baseline=toSeconds(published?.time);
-    const candidates=[];
-    if(leaders.length===1&&toSeconds(leaders[0]?.time)!==null){
-      candidates.push({time:String(leaders[0].time),rider:String(leaders[0].rider||'').trim()});
-    }
-    const snap=card._snapshot,live=card._live;
-    const positions=card._hass?.states?.[card._ids?.riders]?.attributes||{};
-    if(live?.category===category&&snap?.category===category&&
-      snap.day===card._today&&snap.name===live.name&&
-      positions.category===category&&positions.tv_delay_ready!==false&&
-      Array.isArray(snap.riders)){
-      for(const rider of snap.riders){
-        if(toSeconds(rider?.best_lap_time)!==null){
-          candidates.push({time:String(rider.best_lap_time),
-            rider:String(rider.surname||rider.shortname||'').trim()});
-        }
-      }
-    }
-    candidates.sort((a,b)=>toSeconds(a.time)-toSeconds(b.time));
-    const faster=candidates[0];
-    if(faster&&baseline!==null&&toSeconds(faster.time)<baseline-0.0005){
-      const kind='lap',time=faster.time;
-      const title='Preliminärt nytt banrekord';
-      const year=validYear(currentYear)?String(currentYear):'';
-      const meta=[faster.rider,year].filter(Boolean).join(' · ');
-      found.set(kind,'<span class="mgp-timing-record-chip" title="'+esc(title+
-        (meta?' · '+meta:''))+'" aria-label="'+esc(title+': '+time+
-        (meta?' · '+meta:''))+'"><small class="mgp-record-kind">'+esc(title)+'</small>'+
-        '<strong>'+esc(time)+'</strong>'+
-        (meta?'<span class="mgp-record-meta">'+esc(meta)+'</span>':'')+'</span>');
-    }
     if(!found.size)return '';
     return '<div class="mgp-timing-records" role="group" aria-label="'+esc(category)+' circuit records">'+
-      ['lap','pole','race'].map(k=>found.get(k)||'').join('')+'</div>';
+      ['pole','race'].map(k=>found.get(k)||'').join('')+'</div>';
   };
   // An ended session must keep its fastest observed lap with its own frozen
   // same-session roster, never with the incoming race's live attributes.
@@ -1148,7 +1106,7 @@
     /* Records and observed fastest lap are part of the timing HEADER, not table rows. */
     .mgp-timing-header{border-bottom:1px solid var(--divider-color,#ddd)}
     .mgp-timing-header>.nt-head{width:100%}
-    .mgp-timing-records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px 16px 10px}
+    .mgp-timing-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px 16px 10px}
     .mgp-timing-record-chip{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:4px;align-items:center;min-width:0;border:1px solid var(--divider-color,#ddd);border-radius:9px;padding:7px 9px;background:var(--secondary-background-color,rgba(127,127,127,.045))}
     .mgp-timing-record-chip .mgp-record-kind{font-size:9px;font-weight:700;color:var(--secondary-text-color);min-width:0}
     .mgp-timing-record-chip strong{font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1931,9 +1889,20 @@ function historicalHtml(card){
   const entry=circuit&&HISTORIC_WEEKENDS[circuit.id]?.[year];
   if(!entry||entry.year!==year-1)return '';
   const record=value=>Array.isArray(value)&&value.length===2?esc(value[0])+' · '+esc(value[1]):'—';
+  // Explicit class-scoped historical record from Results; curated previous year is fallback.
+  const official=attrs.records_by_category||{};
+  const absolute=(klass,fallback)=>{
+    const rows=official[klass];
+    const valid=Array.isArray(rows)?rows.filter(r=>
+      ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME']
+      .includes(String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&
+      /^(?:\d{1,2}[:'])?\d{1,2}\.\d{3}$/.test(String(r?.time||''))):[];
+    return valid.length===1?esc(String(valid[0].rider||'—'))+' · '+esc(String(valid[0].time)):
+      record(fallback);
+  };
   const rows=['MotoGP','Moto2','Moto3'].map(klass=>{
     const row=entry.classes[klass]||{};
-    return '<tr><th scope="row">'+esc(klass)+'</th><td>'+record(row.qualifying)+
+    return '<tr><th scope="row">'+esc(klass)+'</th><td>'+absolute(klass,row.qualifying)+
       '</td><td>'+record(row.race)+'</td><td>'+record(row.pole)+
       '</td><td>'+esc(row.winner||'—')+'</td></tr>';
   }).join('');
@@ -1943,7 +1912,7 @@ function historicalHtml(card){
     '<div class="mgp-history-head"><button type="button" class="mgp-history-open" data-mgp-history-open aria-expanded="'+open+'">'+
     '🏆 Rekord & '+esc(entry.year)+' års pole/vinnare · MotoGP / Moto2 / Moto3</button>'+
     (open?'<button type="button" class="mgp-history-close" data-mgp-history-close aria-label="Stäng rekord och historik">✕ Stäng</button>':'')+'</div>'+
-    (open?'<div class="mgp-history-scroll"><table><thead><tr><th>Klass</th><th>Banrekord kval</th>'+
+    (open?'<div class="mgp-history-scroll"><table><thead><tr><th>Klass</th><th>Absolut banrekord</th>'+
     '<th>Snabbaste racevarv</th><th>Pole '+esc(entry.year)+'</th><th>Vinnare '+esc(entry.year)+
     '</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div class="mgp-history-note">Historik från föregående år · '+sources+'</div>':'')+'</section>';
@@ -3715,35 +3684,12 @@ function timingFacts(session,attrs,roster){
  const raceMeta=raceRecord?[String(raceRecord.rider||'').trim(),
    Number.isInteger(raceYear)&&raceYear>=1949&&raceYear<=new Date().getFullYear()+1?String(raceYear):''].filter(Boolean).join(' · '):'';
 
- const absolute=Array.isArray(records)?records.filter(r=>
-   ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME'].includes(
-     String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&format(r?.time)):[];
- const record=absolute.length===1?absolute[0]:null;
- const seconds=raw=>{
-   const m=/^(?:(\d{1,2})[:'])?(\d{1,2})\.(\d{3})$/.exec(String(raw??'').trim());
-   if(!m||Number(m[2])>=60)return null;
-   const n=Number(m[1]||0)*60+Number(m[2])+Number(m[3])/1000;
-   return n>0&&Number.isFinite(n)?n:null;
- };
- // Published recordLap can lag the qualifying session. Don't hide a new
- // faster qualifying time while waiting for an official record update.
- const verifiedPole=qualifying&&pole.length===1?seconds(qualifying):null;
- const published=record?seconds(record.time):null;
- const provisional=verifiedPole!==null&&published!==null&&verifiedPole<published-0.0005;
- const shownRecord=provisional?qualifying:(record?format(record.time):'');
- const year=Number(record?.year);
- const recordMeta=provisional?
-   [String(pole[0]?.rider||'').trim(),'Preliminärt · aktuellt kval'].filter(Boolean).join(' · '):
-   record?[String(record.rider||'').trim(),
-   Number.isInteger(year)&&year>=1949&&year<=new Date().getFullYear()+1?String(year):'']
-   .filter(Boolean).join(' · '):'';
  const fact=(name,value,meta)=>'<div class="mgp-pre-fact"><span>'+esc(name)+'</span>'+
    '<span class="mgp-pre-fact-value"><strong>'+esc(value||'—')+'</strong>'+
    (meta?'<small>'+esc(meta)+'</small>':'')+'</span></div>';
  return '<div class="mgp-pre-facts" aria-label="Kvaltid och banrekord">'+
    fact('Pole · aktuellt kval',qualifying,pole.length===1?String(pole[0]?.rider||'').trim():'')+
-   fact(provisional?'Preliminärt banrekord':'Absolut varvrekord',shownRecord,recordMeta)+
-   (raceRecord?fact('Bästa racevarv',gridTime(raceRecord.time),raceMeta):'')+'</div>';
+   (raceRecord?fact('Snabbaste racevarv',gridTime(raceRecord.time),raceMeta):'')+'</div>';
 }
 function eventWindow(attrs){
  const start=String(attrs.date_start||'').slice(0,10),end=String(attrs.date_end||'').slice(0,10);
