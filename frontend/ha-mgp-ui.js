@@ -65,7 +65,7 @@
     if(!['MotoGP','Moto2','Moto3'].includes(category))return '';
     const attrs=card._hass?.states?.[card._ids?.race]?.attributes||{};
     const rows=attrs.records_by_category?.[category];
-    const found=new Map(),names={lap:'Absolut varvrekord',pole:'Pole · aktuellt kval',race:'Bästa racevarv'};
+    const found=new Map(),names={lap:'Absolut varvrekord',pole:'Pole · aktuellt kval',race:'Snabbaste racevarv'};
     const timeOk=time=>/^(?:\d{1,2}[:'])?\d{1,2}\.\d{3}$/.test(time);
     const currentYear=Number(String(attrs.date_start||'').slice(0,4));
     const validYear=year=>Number.isInteger(year)&&year>=1949&&year<=new Date().getFullYear()+1;
@@ -82,7 +82,7 @@
     for(const record of Array.isArray(rows)?rows:[]){
       if(!record||typeof record!=='object')continue;
       const type=recordKind(record.type);
-      if(!type||found.has(type))continue;
+      if(type!=='race'||found.has(type))continue;
       const time=String(record.time??'').trim();
       if(!timeOk(time))continue;
       const rider=String(record.rider||'').trim(),year=Number(record.year),speed=Number(record.speed);
@@ -96,51 +96,9 @@
       const pole=leaders[0],time=String(pole?.time??'').trim();
       if(timeOk(time))found.set('pole',chip('pole',time,String(pole.rider||'').trim(),currentYear));
     }
-    // A new qualifying or live lap can break the circuit record before the
-    // Results classification publishes a refreshed recordLap. Use verified
-    // current-event inputs only; identify the unratified result as provisional.
-    const toSeconds=raw=>{
-      const m=/^(?:(\d{1,2})[:'])?(\d{1,2})\.(\d{3})$/.exec(String(raw??'').trim());
-      if(!m||Number(m[2])>=60)return null;
-      const n=Number(m[1]||0)*60+Number(m[2])+Number(m[3])/1000;
-      return n>0&&Number.isFinite(n)?n:null;
-    };
-    const published=Array.isArray(rows)?rows.find(r=>
-      recordKind(r?.type)==='lap'&&toSeconds(r?.time)!==null):null;
-    const baseline=toSeconds(published?.time);
-    const candidates=[];
-    if(leaders.length===1&&toSeconds(leaders[0]?.time)!==null){
-      candidates.push({time:String(leaders[0].time),rider:String(leaders[0].rider||'').trim()});
-    }
-    const snap=card._snapshot,live=card._live;
-    const positions=card._hass?.states?.[card._ids?.riders]?.attributes||{};
-    if(live?.category===category&&snap?.category===category&&
-      snap.day===card._today&&snap.name===live.name&&
-      positions.category===category&&positions.tv_delay_ready!==false&&
-      Array.isArray(snap.riders)){
-      for(const rider of snap.riders){
-        if(toSeconds(rider?.best_lap_time)!==null){
-          candidates.push({time:String(rider.best_lap_time),
-            rider:String(rider.surname||rider.shortname||'').trim()});
-        }
-      }
-    }
-    candidates.sort((a,b)=>toSeconds(a.time)-toSeconds(b.time));
-    const faster=candidates[0];
-    if(faster&&baseline!==null&&toSeconds(faster.time)<baseline-0.0005){
-      const kind='lap',time=faster.time;
-      const title='Preliminärt nytt banrekord';
-      const year=validYear(currentYear)?String(currentYear):'';
-      const meta=[faster.rider,year].filter(Boolean).join(' · ');
-      found.set(kind,'<span class="mgp-timing-record-chip" title="'+esc(title+
-        (meta?' · '+meta:''))+'" aria-label="'+esc(title+': '+time+
-        (meta?' · '+meta:''))+'"><small class="mgp-record-kind">'+esc(title)+'</small>'+
-        '<strong>'+esc(time)+'</strong>'+
-        (meta?'<span class="mgp-record-meta">'+esc(meta)+'</span>':'')+'</span>');
-    }
     if(!found.size)return '';
     return '<div class="mgp-timing-records" role="group" aria-label="'+esc(category)+' circuit records">'+
-      ['lap','pole','race'].map(k=>found.get(k)||'').join('')+'</div>';
+      ['pole','race'].map(k=>found.get(k)||'').join('')+'</div>';
   };
   // An ended session must keep its fastest observed lap with its own frozen
   // same-session roster, never with the incoming race's live attributes.
@@ -196,7 +154,7 @@
     /* Records and observed fastest lap are part of the timing HEADER, not table rows. */
     .mgp-timing-header{border-bottom:1px solid var(--divider-color,#ddd)}
     .mgp-timing-header>.nt-head{width:100%}
-    .mgp-timing-records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px 16px 10px}
+    .mgp-timing-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px 16px 10px}
     .mgp-timing-record-chip{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;row-gap:4px;align-items:center;min-width:0;border:1px solid var(--divider-color,#ddd);border-radius:9px;padding:7px 9px;background:var(--secondary-background-color,rgba(127,127,127,.045))}
     .mgp-timing-record-chip .mgp-record-kind{font-size:9px;font-weight:700;color:var(--secondary-text-color);min-width:0}
     .mgp-timing-record-chip strong{font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
