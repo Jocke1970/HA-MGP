@@ -105,35 +105,20 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   assert.equal((h.match(/class="mgp-timing-header"/g)||[]).length,1,'only one unified timing header');
   assert.doesNotMatch(h,/nt-session-observed-best|Sessionens snabbaste observerade/,
     'only backend lap-stats addon may render the fastest session lap');
-  assert.equal((h.match(/class="mgp-timing-record-chip"/g)||[]).length,3);
+  assert.equal((h.match(/class="mgp-timing-record-chip"/g)||[]).length,2);
   assert.match(h,/01:50\.028/);assert.match(h,/01:52\.561/);
   assert.match(h,/Pole · aktuellt kval/);
   assert.match(h,/01:50\.100/,'verified P1 qualifying time from grid');
-  assert.match(h,/Absolut varvrekord/);
-  assert.match(h,/Bästa racevarv/);
-  assert.match(h,/class="mgp-record-meta">BEZZECCHI · 2026<\/span>/,
-    'absolute lap record visibly includes rider and year');
+  assert.doesNotMatch(h,/Absolut varvrekord/);
+  assert.match(h,/Snabbaste racevarv/);
   assert.match(h,/class="mgp-record-meta">MARQUEZ · 2025<\/span>/,
     'best race lap visibly includes rider and year');
   assert.match(h,/class="mgp-record-meta">A · 2026<\/span>/,
     'current pole visibly includes rider and current GP year');
   assert.doesNotMatch(h,/SESSION POLE NOT HISTORIC|SESSION FASTEST NOT HISTORIC|00:50\\.001|00:49\\.001/,
     'record chips must ignore session-only fastestLap and poleLap');
-  // A faster current-weekend live lap is provisionally displayed, not held
-  // back until the historical Results recordLap is revised.
-  timing._ids.riders='positions';
-  timing._hass.states.positions={attributes:{category:'MotoGP',tv_delay_ready:true}};
-  assert.match(timing._timing(),/Preliminärt nytt banrekord/);
-  assert.match(timing._timing(),/class="mgp-record-meta">TEST · 2026<\/span>/,
-    'provisional record still shows rider and year without a tooltip');
-  timing._hass.states.positions.attributes.tv_delay_ready=false;
   assert.doesNotMatch(timing._timing(),/Preliminärt nytt banrekord/,
-    'unready TV-delayed samples must not be used as provisional records');
-  timing._hass.states.positions.attributes.tv_delay_ready=true;
-  timing._hass.states.positions.attributes.category='Moto2';
-  assert.doesNotMatch(timing._timing(),/Preliminärt nytt banrekord/,
-    'cross-class live laps must never overwrite a record');
-  delete timing._hass.states.positions;
+    'absolute record candidates belong exclusively in history panel');
   assert.doesNotMatch(h,/MOTO2 RIDER|MOTO3 RIDER|00:00\.001/);
   assert.ok(h.indexOf('mgp-timing-records')<h.indexOf('nt-scroll'),'chips above rider table');
   timing._snapshot.riders=[];
@@ -151,10 +136,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   timing._hass.states.status.attributes.category='MotoGP';
   timing._live={category:'MotoGP',name:'Race'};
   timing._live.category='Moto2';timing._snapshot.category='Moto2';
-  h=timing._timing();assert.match(h,/01:43\.111/);
+  h=timing._timing();assert.doesNotMatch(h,/01:50\.028/);
   assert.doesNotMatch(h,/01:50\.028|01:55\.222/,'Moto2 never inherits MotoGP records');
   timing._live.category='Moto3';timing._snapshot.category='Moto3';
-  h=timing._timing();assert.match(h,/01:55\.222/);
+  h=timing._timing();assert.doesNotMatch(h,/01:50\.028/);
   assert.doesNotMatch(h,/01:43\.111|01:50\.028/,'Moto3 class isolation');
   timing._live.category='MotoGP';timing._snapshot.category='MotoGP';
   race.attributes.records_by_category.MotoGP=[{type:'LAP_RECORD',time:'<script>x</script>',rider:'FAKE'}];
