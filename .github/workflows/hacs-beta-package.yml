@@ -52,10 +52,10 @@ jobs:
           node-version: '22'
       - name: Enforce release ancestry and protect published UI bundle
         run: python3 scripts/verify_beta_lineage.py
-      - name: Verify pinned b50 HACS UI bytes
+      - name: Verify pinned b51 HACS UI bytes
         run: |
-          test "$(git hash-object custom_components/motogp_sensor/www/ha-mgp.js)" = 0abcc199f3d316a0c14364f21d6fcd7b212ccc41
-          test "$(git hash-object custom_components/motogp_sensor/www/ha-motogp-next.js)" = 0abcc199f3d316a0c14364f21d6fcd7b212ccc41
+          test "$(git hash-object custom_components/motogp_sensor/www/ha-mgp.js)" = 2ed7c954b6d2b224630af376b1d209b7a6e0b207
+          test "$(git hash-object custom_components/motogp_sensor/www/ha-motogp-next.js)" = 2ed7c954b6d2b224630af376b1d209b7a6e0b207
           python3 -m unittest discover -s tests -p 'test_weekend_preparation.py' -v
           python3 tests/test_circuit_facts_preview.py
           node tests/frontend-next-weekend-status.cjs
@@ -123,7 +123,7 @@ jobs:
           assert '"es":{' in source
           assert "calendar-20261114-01" in source
           assert "mgp-season" in source
-          assert 'HA-MGP UI · 0.3.0-dev.96' in source
+          assert 'HA-MGP UI · 0.3.0-dev.100' in source
           assert source == Path('custom_components/motogp_sensor/www/ha-motogp-next.js').read_text(encoding='utf-8')
           assert "mgp-ui-footer" in source
           assert "data-mgp-schedule-jump" in source
@@ -173,7 +173,7 @@ jobs:
           manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
           assert manifest['domain'] == 'motogp_sensor'
           assert manifest['name'] == 'HA-MGP'
-          assert manifest['version'] == '2026.11.0b50'
+          assert manifest['version'] == '2026.11.0b51'
           assert all((root / 'translations' / (lang + '.json')).is_file() for lang in ('en','sv','es','it','fr'))
           assert manifest.get('codeowners') == ['@Jocke1970']
           assert {'http', 'frontend'}.issubset(manifest['dependencies'])
@@ -193,7 +193,7 @@ jobs:
           assert hacs.get('name')
           assert not hacs.get('content_in_root')
           assert not hacs.get('zip_release')
-          print('Verified HA-MGP beta: 2026.11.0b50 with season calendar, five locales and timing records')
+          print('Verified HA-MGP beta: 2026.11.0b51 with season calendar, five locales and timing records')
           PY
       - name: Publish tagged GitHub prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
@@ -201,13 +201,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=2026.11.0b50
+          TAG=2026.11.0b51
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists; leaving the immutable prerelease untouched."
             gh release view "$TAG" --json tagName,isPrerelease,url,targetCommitish
             exit 0
           fi
           gh release create "$TAG" --target "$(git rev-parse HEAD)" --prerelease \
-            --title 'HA-MGP 2026.11.0b50 — Q2 shows verified Q1 grid tail before timed laps' \
+            --title 'HA-MGP 2026.11.0b51 — T-15 Sprint grid and class record history' \
             --notes-file docs/hacs-beta-release-notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url,targetCommitish
