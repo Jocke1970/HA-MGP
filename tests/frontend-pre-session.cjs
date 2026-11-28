@@ -89,7 +89,7 @@ assert.match(html,/1&#39;45\.652/);
 assert.doesNotMatch(html,/Absolut varvrekord/);
 assert.doesNotMatch(html,/TEST RECORD HOLDER/);
 assert.doesNotMatch(html,/TEST RECORD HOLDER · 2025/,'absolute record belongs in history panel');
-assert.match(html,/1&#39;43\.111/);
+assert.doesNotMatch(html,/1&#39;43\.111/,'absolute record is not a timing header field');
 assert.doesNotMatch(html,/1&#39;44\.999/,'historical pole record must not masquerade as this qualifying lap');
 assert.match(html,/Publicerad startgrid/);
 assert.match(html,/Snabbaste racevarv/);
@@ -99,23 +99,12 @@ assert.match(html,/class="mgp-pre-qual"[^>]*>⏱ 1&#39;45\.652/,
   'individual pole grid slot includes verified qualifying time');
 assert.equal((html.match(/class="mgp-pre-qual"/g)||[]).length,1,
   'only the one supplied qualifying time is shown; remaining 18 are not guessed');
-schedule(14,{entry_lists:{Moto3:roster},start_grids:{Moto3:[{...full[0],time:"1'42.900"},...full.slice(1)]},
-  records_by_category:{Moto3:[{type:'recordLap',time:"1'43.111",rider:'PREVIOUS HOLDER',year:2025}]}});
-html=card._timing();
-assert.match(html,/Preliminärt banrekord[\s\S]*1&#39;42\.900/);
-assert.match(html,/Preliminärt · aktuellt kval/);
-assert.doesNotMatch(html,/PREVIOUS HOLDER/,'slower historic record is superseded by a faster qualifying time');
-schedule(14,{entry_lists:{Moto3:roster},start_grids:{Moto3:[{...full[0],time:"1'45.652"},...full.slice(1)]},
-  records_by_category:{Moto3:[{type:'recordLap',time:"1'43.111",rider:'TEST RECORD HOLDER',year:2025}]}});
-html=card._timing();
-assert.doesNotMatch(html,/Absolut varvrekord/);
-assert.doesNotMatch(html,/Preliminärt banrekord/);
-// Crossing T-15 must NOT remove the pole and absolute record panel.
+// T-15 preserves current pole, never inserts a historical absolute record.
 schedule(14,{entry_lists:{Moto3:roster},start_grids:{Moto3:[{...full[0],time:"1'45.652"},...full.slice(1)]},
   records_by_category:{Moto3:[{type:'recordLap',time:"1'43.111",rider:'TEST RECORD HOLDER',year:2025}]}});
 html=card._timing();
 assert.match(html,/Pole · aktuellt kval[\s\S]*1&#39;45\.652/);
-assert.match(html,/Absolut varvrekord[\s\S]*1&#39;43\.111/);
+assert.doesNotMatch(html,/Absolut varvrekord|TEST RECORD HOLDER/);
 schedule(14,{entry_lists:{Moto3:roster},start_grids:{Moto3:full}});
 html=card._timing();
 assert.match(html,/Pole · aktuellt kval[\s\S]*—/,'missing qualification time is not guessed');
