@@ -77,12 +77,15 @@ function historicalHtml(card){
       '</td><td>'+esc(row.winner||'—')+'</td></tr>';
   }).join('');
   const sources=entry.sources.map((url,i)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Källa '+(i+1)+'</a>').join(' · ');
-  return '<details class="mgp-history" data-mgp-history'+(card._mgpHistoryOpen?' open':'')+
-    '><summary>🏆 Rekord & '+esc(entry.year)+' års pole/vinnare · MotoGP / Moto2 / Moto3</summary>'+
-    '<div class="mgp-history-scroll"><table><thead><tr><th>Klass</th><th>Banrekord kval</th>'+
+  const open=card._mgpHistoryOpen===true;
+  return '<section class="mgp-history" data-mgp-history>'+
+    '<div class="mgp-history-head"><button type="button" class="mgp-history-open" data-mgp-history-open aria-expanded="'+open+'">'+
+    '🏆 Rekord & '+esc(entry.year)+' års pole/vinnare · MotoGP / Moto2 / Moto3</button>'+
+    (open?'<button type="button" class="mgp-history-close" data-mgp-history-close aria-label="Stäng rekord och historik">✕ Stäng</button>':'')+'</div>'+
+    (open?'<div class="mgp-history-scroll"><table><thead><tr><th>Klass</th><th>Banrekord kval</th>'+
     '<th>Snabbaste racevarv</th><th>Pole '+esc(entry.year)+'</th><th>Vinnare '+esc(entry.year)+
     '</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<div class="mgp-history-note">Historik från föregående år · '+sources+'</div></details>';
+    '<div class="mgp-history-note">Historik från föregående år · '+sources+'</div>':'')+'</section>';
 }
 
 const COUNTRY_FLAGS={
@@ -358,7 +361,10 @@ function venue(card){
 }
 const HISTORY_STYLE=`
   .mgp-history{margin-top:12px;font-size:11px;max-width:100%;border-top:1px solid var(--divider-color,rgba(127,127,127,.2));padding-top:9px}
-  .mgp-history summary{cursor:pointer;font-weight:650;line-height:1.5}
+  .mgp-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .mgp-history-open{border:0;background:transparent;color:inherit;font:inherit;font-weight:750;line-height:1.5;text-align:left;cursor:pointer;padding:4px 0}
+  .mgp-history-close{flex:none;border:1px solid var(--divider-color,#ddd);border-radius:18px;background:var(--secondary-background-color,rgba(127,127,127,.08));color:inherit;font:inherit;font-weight:750;cursor:pointer;padding:6px 12px}
+  .mgp-history-open:focus-visible,.mgp-history-close:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:3px}
   .mgp-history-scroll{max-width:100%;overflow-x:auto;margin-top:10px}
   .mgp-history table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.5}
   .mgp-history th,.mgp-history td{text-align:left;padding:7px 9px;vertical-align:top;min-width:100px;border-bottom:1px solid var(--divider-color,rgba(127,127,127,.18))}
@@ -499,9 +505,6 @@ function install(){
         else markUnavailable();
       }
     }
-    view.querySelector?.('[data-mgp-history]')?.addEventListener('toggle',event=>{
-      this._mgpHistoryOpen=event.target.open===true;
-    });
     const circuitDialog=view.querySelector?.('.mgp-circuit-dialog');
     if(circuitDialog&&this._circuitOpen===true&&typeof circuitDialog.showModal==='function'){
       if(this._mgpCircuitPortal?.isConnected){
@@ -578,6 +581,12 @@ function install(){
   }
   const oldClick=Overview.prototype._click;
   Overview.prototype._click=function(e){
+    if(e?.target?.closest?.('[data-mgp-history-close]')){
+      this._mgpHistoryOpen=false;this._render();return;
+    }
+    if(e?.target?.closest?.('[data-mgp-history-open]')){
+      this._mgpHistoryOpen=this._mgpHistoryOpen!==true;this._render();return;
+    }
     if(e?.target?.closest?.('[data-mgp-circuit-dismiss]')){
       this._circuitOpen=false;this._render();return;
     }
