@@ -106,7 +106,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   assert.doesNotMatch(h,/nt-session-observed-best|Sessionens snabbaste observerade/,
     'only backend lap-stats addon may render the fastest session lap');
   assert.equal((h.match(/class="mgp-timing-record-chip"/g)||[]).length,2);
-  assert.match(h,/01:50\.028/);assert.match(h,/01:52\.561/);
+  assert.doesNotMatch(h,/01:50\.028/);assert.match(h,/01:52\.561/);
   assert.match(h,/Pole · aktuellt kval/);
   assert.match(h,/01:50\.100/,'verified P1 qualifying time from grid');
   assert.doesNotMatch(h,/Absolut varvrekord/);
