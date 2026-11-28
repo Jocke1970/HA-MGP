@@ -118,6 +118,21 @@ const context={customElements:{
   assert.match(card.root.innerHTML,/Adrián Fernández/,'Moto3 historical pole and winner');
   assert.match(card.root.innerHTML,/Álvaro Carpe/,'Moto3 best race lap');
   assert.match(card.root.innerHTML,/Källa 1/,'history has provenance');
+  // Explicit open/close control must survive ordinary HA re-renders.
+  assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="false"/);
+  assert.doesNotMatch(card.root.innerHTML,/data-mgp-history-close/);
+  card._click({target:{closest:selector=>selector==='[data-mgp-history-open]'?{}:null}});
+  assert.equal(card._mgpHistoryOpen,true);
+  assert.match(card.root.innerHTML,/data-mgp-history-close/);
+  assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="true"/);
+  card._render();card._render();
+  assert.equal(card._mgpHistoryOpen,true,'sensor refresh does not collapse history');
+  assert.match(card.root.innerHTML,/data-mgp-history-close/);
+  card._click({target:{closest:selector=>selector==='[data-mgp-history-close]'?{}:null}});
+  assert.equal(card._mgpHistoryOpen,false);
+  assert.doesNotMatch(card.root.innerHTML,/data-mgp-history-close/);
+  assert.doesNotMatch(src,/addEventListener\('toggle',event=>/,'no delayed native details toggle');
+
   attrs.date_start='2027-11-26'; card._render();
   assert.doesNotMatch(card.root.innerHTML,/data-mgp-history/,'2025 is not previous year in 2027');
   attrs.date_start='2026-11-27'; card._render();
