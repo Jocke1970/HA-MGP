@@ -70,6 +70,15 @@ assert.match(html,/STARTLISTA/);
 assert.match(html,/Anmälda förare/);
 assert.doesNotMatch(html,/Publicerad startgrid/);
 assert.match(html,/Tester Two/);
+// Records are independently visible for Sprint/Race, even with no complete grid.
+schedule(14,{records_by_category:{Moto3:[
+  {type:'recordLap',time:"1'43.111",rider:'RECORD HOLDER',year:2025}
+]}});
+html=card._timing();
+assert.match(html,/Absolut varvrekord[\s\S]*1&#39;43\.111/);
+assert.match(html,/RECORD HOLDER · 2025/);
+assert.doesNotMatch(html,/Publicerad startgrid/);
+
 // The two returned rows cannot establish a complete official starting grid.
 // Even a numerically consecutive fragment must remain an entry list.
 const full=Array.from({length:19},(_,i)=>({position:i+1,number:String(i+1),rider:'Rider '+(i+1)}));
