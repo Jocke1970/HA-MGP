@@ -127,7 +127,12 @@ function upcoming(card){
  // briefly until a matching and TV-delay-approved live snapshot arrives.
  const pending=available.filter(x=>x.at<=now&&now-x.at<=45*60000)
   .sort((x,y)=>y.at-x.at);
- return {next:pending[0]||future[0]||null,attrs:a};
+ // A stale Q1/Q2 calendar status must not block an upcoming Sprint/Race grid.
+ // Only promote the next race within the explicit 15-minute prestart window;
+ // verified live timing still takes precedence in before().
+ const raceSoon=future.find(x=>x.at-now<=15*60000&&
+   /^(race|sprint)$/i.test(label(x.s.name||x.s.type)));
+ return {next:raceSoon||pending[0]||future[0]||null,attrs:a};
 }
 function rowsFor(session,attrs){
  const category=String(session.category||'');
@@ -167,7 +172,7 @@ function rowsFor(session,attrs){
 }
 function before(card,next,attrs){
  const s=next?.s;
- if(!s||card._live||card._spoiler?.()||next.at-Date.now()>30*60000)return null;
+ if(!s||card._live||card._spoiler?.()||next.at-Date.now()>15*60000)return null;
  // Once this exact session has a verified finished timing snapshot,
  // never resurrect its pre-race grid due to stale calendar status.
  const status=card._hass?.states?.[card._ids.status];
