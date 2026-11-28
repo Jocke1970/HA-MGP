@@ -121,6 +121,7 @@ const context={customElements:{
   assert.match(card.root.innerHTML,/Adrián Fernández/,'Moto3 historical pole and winner');
   assert.match(card.root.innerHTML,/Álvaro Carpe/,'Moto3 best race lap');
   assert.match(card.root.innerHTML,/Källa 1/,'history has provenance');
+  assert.match(card.root.innerHTML,/Absolut banrekord/,'absolute class record belongs in history');
   // Explicit open/close control must survive ordinary HA re-renders.
   assert.match(card.root.innerHTML,/data-mgp-history-close/);
   assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="true"/);
