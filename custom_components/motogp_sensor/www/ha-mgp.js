@@ -1,4 +1,4 @@
-/* MotoGP Next SINGLE Lovelace resource | build next-one-20261122-15 | read only. */
+/* MotoGP Next SINGLE Lovelace resource | build next-one-20261128-01 | read only. */
 /* MotoGP Next: isolated frontend for motogp-test. No HA writes or service calls. */
 (() => {
   'use strict';
@@ -334,9 +334,9 @@
       this._track(now,race);
       const event=valid(race?.state)?race.state:'Inget evenemang tillgängligt';
       const meta=[a.circuit,a.country,a.date_start&&a.date_end?dateRange(a.date_start,a.date_end):''].filter(valid);
-      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.95</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
+      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.96</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
         this._schedule(race,now)+`<div class="root">${this._weather()}${this._timing()}</div>`+
-        `<div class="foot">HA-MGP UI · 0.3.0-dev.95 · UI-preview</div></div>`;
+        `<div class="foot">HA-MGP UI · 0.3.0-dev.96 · UI-preview</div></div>`;
     }
     getCardSize(){return 8;}
     getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
@@ -1777,33 +1777,35 @@ function waves(rows){
 }
 function companion(card){
   const snap=card._snapshot,live=card._live;
-  if(card._spoiler()||!snap||snap.day!==card._today||
-      !limits[snap.category]||live&&snap.category!==live.category)return '';
-  const session=String(live?.name||snap.name||'').toUpperCase().trim();
+  const category=live?.category||snap?.category;
+  if(card._spoiler()||!limits[category]||
+      (snap&&snap.day!==card._today)||
+      (live&&snap&&snap.category!==live.category))return '';
+  const session=String(live?.name||snap?.name||'').toUpperCase().trim();
   const isQ1=session==='Q1',isQ2=session==='Q2';
   const isRace=/^(RACE|SPRINT)$/i.test(session);
   if(!isQ1&&!isQ2&&!isRace)return '';
   const race=card._hass?.states?.[card._ids.race];
-  const q1Known=q1Tail(race,snap.category,[]);
+  const q1Known=q1Tail(race,category,[]);
   const official=validOfficial(
-    race?.attributes?.start_grids?.[snap.category],snap.category,q1Known
+    race?.attributes?.start_grids?.[category],category,q1Known
   );
   let top=[],tail=[],label='',caption='';
   if(official.length){
     top=official;label='🏁 Publicerad startgrid';
     caption='Evenemangets publicerade grid · ordningen kan ändras före start';
   }else if(isQ1||isQ2){
-    top=currentRows(snap);
+    top=snap&&snap.category===category?currentRows(snap):[];
     if(isQ1){
       // Qualifying positions are not grid places. MotoGP advances two to Q2;
       // Moto2/3 advance four. The others provisionally start at P13/P19.
-      const advance=snap.category==='MotoGP'?2:4;
+      const advance=category==='MotoGP'?2:4;
       top=top.map(r=>({...r,gridLabel:r.position<=advance?'Q2 ↑':
-        '~P'+(limits[snap.category]+r.position-advance)}));
+        '~P'+(limits[category]+r.position-advance)}));
     }
-    if(isQ2)tail=q1Tail(race,snap.category,top);
+    if(isQ2)tail=q1Tail(race,category,top);
     label='⏱ Kvalordning · preliminär';
-    caption=isQ1?'Q1-tider · topp '+(snap.category==='MotoGP'?2:4)+' till Q2, övriga preliminärt från P'+(limits[snap.category]+1):
+    caption=isQ1?'Q1-tider · topp '+(category==='MotoGP'?2:4)+' till Q2, övriga preliminärt från P'+(limits[category]+1):
       'Q2-ordning + Q1-utslagna · ännu inte officiell startgrid';
   }else{return '';} // never invent a race grid
   if(!top.length&&!tail.length)return '<aside class="nt-qual-aside" aria-label="Startgrid">'+
@@ -1811,7 +1813,7 @@ function companion(card){
     '<div class="nt-qual-empty">Inväntar verifierade kvalresultat.</div></aside>';
   let content='<div class="nt-qual-start">'+(isQ1&&!official.length?'Q1 / preliminära gridplatser':'Start / poleposition')+'</div>'+waves(top);
   if(tail.length){
-    const label= snap.category==='MotoGP'?'Q1 · ej vidare · från P13':
+    const label= category==='MotoGP'?'Q1 · ej vidare · från P13':
       'Q1 · ej vidare · från P19';
     content+='<div class="nt-qual-group">'+esc(label)+'</div>'+waves(tail);
   }else if(isQ2&&!official.length){
@@ -1832,7 +1834,12 @@ function install(){
     const aside=companion(this);
     if(!aside)return html;
     const marker='<div class="nt-scroll">',suffix='</div></div></section>';
-    if(!html.includes(marker)||!html.endsWith(suffix))return html;
+    if(!html.includes(marker)||!html.endsWith(suffix)){
+      // Before Q2's first valid lap there may be no timing rows yet.
+      // Still show independently verified Q1 eliminations below the header.
+      if(!html.endsWith('</section>'))return html;
+      return html.slice(0,-10)+'<div class="nt-qual-layout">'+aside+'</div></section>';
+    }
     const middle=html.replace(marker,'<div class="nt-qual-layout"><div class="nt-qual-main">'+marker);
     return middle.slice(0,-suffix.length)+'</div></div></div>'+aside+'</div></section>';
   };
