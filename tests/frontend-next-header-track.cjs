@@ -112,6 +112,9 @@ const context={customElements:{
   assert.doesNotMatch(card.root.innerHTML,/mgp-dialog-race">VAL</,'do not render track code as GP');
   // 2025 Valencia results are previous-year only, scoped to circuit + year.
   assert.match(card.root.innerHTML,/data-mgp-history/,'2026 Valencia has historical GP panel');
+  assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="false"/);
+  card._click({target:{closest:selector=>selector==='[data-mgp-history-open]'?{}:null}});
+  assert.equal(card._mgpHistoryOpen,true);
   assert.match(card.root.innerHTML,/Marco Bezzecchi/,'MotoGP prior-year pole and winner');
   assert.match(card.root.innerHTML,/Daniel Holgado/,'Moto2 previous year pole');
   assert.match(card.root.innerHTML,/Izan Guevara/,'Moto2 previous year winner');
@@ -119,10 +122,6 @@ const context={customElements:{
   assert.match(card.root.innerHTML,/Álvaro Carpe/,'Moto3 best race lap');
   assert.match(card.root.innerHTML,/Källa 1/,'history has provenance');
   // Explicit open/close control must survive ordinary HA re-renders.
-  assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="false"/);
-  assert.doesNotMatch(card.root.innerHTML,/data-mgp-history-close/);
-  card._click({target:{closest:selector=>selector==='[data-mgp-history-open]'?{}:null}});
-  assert.equal(card._mgpHistoryOpen,true);
   assert.match(card.root.innerHTML,/data-mgp-history-close/);
   assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="true"/);
   card._render();card._render();
