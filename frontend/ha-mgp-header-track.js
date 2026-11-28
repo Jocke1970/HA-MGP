@@ -70,9 +70,21 @@ function historicalHtml(card){
   const entry=circuit&&HISTORIC_WEEKENDS[circuit.id]?.[year];
   if(!entry||entry.year!==year-1)return '';
   const record=value=>Array.isArray(value)&&value.length===2?esc(value[0])+' · '+esc(value[1]):'—';
+  // This panel is the home for historical class circuit records. Prefer typed
+  // Results records for the displayed event; keep 2025 verified facts as fallback.
+  const official=attrs.records_by_category||{};
+  const absolute=(klass,fallback)=>{
+    const rows=official[klass];
+    const valid=Array.isArray(rows)?rows.filter(r=>
+      ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME']
+      .includes(String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&
+      /^(?:\\d{1,2}[:'])?\\d{1,2}\\.\\d{3}$/.test(String(r?.time||''))):[];
+    return valid.length===1?esc(String(valid[0].rider||'—'))+' · '+esc(String(valid[0].time)):
+      record(fallback);
+  };
   const rows=['MotoGP','Moto2','Moto3'].map(klass=>{
     const row=entry.classes[klass]||{};
-    return '<tr><th scope="row">'+esc(klass)+'</th><td>'+record(row.qualifying)+
+    return '<tr><th scope="row">'+esc(klass)+'</th><td>'+absolute(klass,row.qualifying)+
       '</td><td>'+record(row.race)+'</td><td>'+record(row.pole)+
       '</td><td>'+esc(row.winner||'—')+'</td></tr>';
   }).join('');
@@ -82,7 +94,7 @@ function historicalHtml(card){
     '<div class="mgp-history-head"><button type="button" class="mgp-history-open" data-mgp-history-open aria-expanded="'+open+'">'+
     '🏆 Rekord & '+esc(entry.year)+' års pole/vinnare · MotoGP / Moto2 / Moto3</button>'+
     (open?'<button type="button" class="mgp-history-close" data-mgp-history-close aria-label="Stäng rekord och historik">✕ Stäng</button>':'')+'</div>'+
-    (open?'<div class="mgp-history-scroll"><table><thead><tr><th>Klass</th><th>Banrekord kval</th>'+
+    (open?'<div class="mgp-history-scroll"><table><thead><tr><th>Klass</th><th>Absolut banrekord</th>'+
     '<th>Snabbaste racevarv</th><th>Pole '+esc(entry.year)+'</th><th>Vinnare '+esc(entry.year)+
     '</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div class="mgp-history-note">Historik från föregående år · '+sources+'</div>':'')+'</section>';
