@@ -78,7 +78,7 @@ function historicalHtml(card){
     const valid=Array.isArray(rows)?rows.filter(r=>
       ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME']
       .includes(String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&
-      /^(?:\\d{1,2}[:'])?\\d{1,2}\\.\\d{3}$/.test(String(r?.time||''))):[];
+      /^(?:\d{1,2}[:'])?\d{1,2}\.\d{3}$/.test(String(r?.time||''))):[];
     return valid.length===1?esc(String(valid[0].rider||'—'))+' · '+esc(String(valid[0].time)):
       record(fallback);
   };
@@ -87,7 +87,7 @@ function historicalHtml(card){
   // the old time as the standing best, or declare the candidate "official".
   const lapSeconds=value=>{
     const normalized=String(value||'').trim().replace(/:/g,"'");
-    const match=/^(?:(\\d{1,2})')?(\\d{1,2})\\.(\\d{3})$/.exec(normalized);
+    const match=/^(?:(\d{1,2})')?(\d{1,2})\.(\d{3})$/.exec(normalized);
     return match?Number(match[1]||0)*60+Number(match[2])+Number(match[3])/1000:null;
   };
   const currentPole=klass=>{
