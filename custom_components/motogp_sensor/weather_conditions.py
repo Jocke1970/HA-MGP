@@ -116,15 +116,25 @@ def observe_weather_report(
     result["poll_count"] = int((old or {}).get("poll_count") or 0) + 1
     result["change_count"] = int((old or {}).get("change_count") or 0)
     if complete:
-        changed = old is None or any(
-            old.get(k) != report.get(k) for k in WEATHER_FIELDS
-        ) or old.get("source_session_id") != report.get("source_session_id")
+        # The first response after a restart is a baseline, not a change.
+        # Results condition has no authoritative sample/measurement timestamp.
+        baseline = old is None or not old.get("last_success_at")
+        changed = not baseline and (
+            any(old.get(k) != report.get(k) for k in WEATHER_FIELDS)
+            or old.get("source_session_id") != report.get("source_session_id")
+        )
         result["last_success_at"] = checked_at
-        result["updated_at"] = checked_at if changed else old.get("updated_at", checked_at)
+        result["first_seen_at"] = (
+            checked_at if baseline else old.get("first_seen_at") or old["last_success_at"]
+        )
+        result["updated_at"] = checked_at if changed else (
+            None if baseline else old.get("updated_at")
+        )
         if changed:
             result["change_count"] += 1
     else:
         result["last_success_at"] = (old or {}).get("last_success_at")
+        result["first_seen_at"] = (old or {}).get("first_seen_at")
         result["updated_at"] = (old or {}).get("updated_at")
     # Never display an old session's conditions while waiting for the new one.
     for field in WEATHER_FIELDS:
