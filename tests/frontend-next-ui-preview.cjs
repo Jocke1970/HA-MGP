@@ -139,6 +139,31 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
     'absolute record candidates belong exclusively in history panel');
   assert.doesNotMatch(h,/MOTO2 RIDER|MOTO3 RIDER|00:00\.001/);
   assert.ok(h.indexOf('mgp-timing-records')<h.indexOf('nt-scroll'),'chips above rider table');
+  // Position movement must compare the exact same riders within the same session.
+  const movers=new Timing();
+  movers._ids.laps='laps';
+  movers._hass.states={race};
+  movers._activeKey='Valencia|Moto3|Race';
+  movers._live={category:'Moto3',name:'Race'};
+  movers._snapshot={day:movers._today,category:'Moto3',name:'Race',riders:[
+    {rider_id:101,position:3,number:51,surname:'RIDER_A',num_lap:2},
+    {rider_id:102,position:1,number:28,surname:'RIDER_B',num_lap:2},
+    {rider_id:103,position:2,number:83,surname:'RIDER_C',num_lap:2}
+  ]};
+  assert.doesNotMatch(movers._timing(),/nt-race-pos-change/,'first snapshot has no synthetic movement');
+  movers._snapshot.riders=movers._snapshot.riders.map(r=>({...r,
+    position:r.rider_id===101?1:r.rider_id===102?2:3}));
+  const moved=movers._timing();
+  assert.match(moved,/nt-race-pos-change up[^>]*>▲2<\/span>/,'moving 3rd to 1st shows green up two');
+  assert.match(moved,/nt-race-pos-change down[^>]*>▼1<\/span>/,'moving 1st to 2nd shows yellow down one');
+  assert.match(movers._timing(),/nt-race-pos-change up[^>]*>▲2<\/span>/,
+    'unchanged render retains latest movement without counting it again');
+  movers._activeKey='Valencia|Moto3|NewRace';
+  assert.doesNotMatch(movers._timing(),/nt-race-pos-change/,
+    'a new session never inherits movement from the last session');
+  movers.hidden=true;
+  assert.equal(movers._timing(),'HIDDEN','spoiler remains strict');
+  movers.hidden=false;
   timing._snapshot.riders=[];
   assert.match(timing._timing(),/mgp-timing-records/,'chips remain when rider rows are collapsed or absent');
   timing._snapshot.riders=[r];
