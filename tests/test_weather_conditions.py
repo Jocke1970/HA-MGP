@@ -78,19 +78,43 @@ class WeatherSelection(unittest.TestCase):
         observe = MODULE.observe_weather_report
         first = observe(base, None, checked_at="2026-11-08T14:00:00+00:00",
                         event_uuid=EVENT, category_uuid=GP, session="RAC")
-        self.assertEqual((first["poll_count"], first["change_count"]), (1, 1))
-        self.assertEqual(first["last_success_at"], first["updated_at"])
+        self.assertEqual((first["poll_count"], first["change_count"]), (1, 0))
+        self.assertIsNone(first["updated_at"])
+        self.assertEqual(first["first_seen_at"], first["last_success_at"])
         same = observe(base, first, checked_at="2026-11-08T14:01:00+00:00",
                        event_uuid=EVENT, category_uuid=GP, session="RAC")
-        self.assertEqual((same["poll_count"], same["change_count"]), (2, 1))
+        self.assertEqual((same["poll_count"], same["change_count"]), (2, 0))
         self.assertEqual(same["updated_at"], first["updated_at"])
         self.assertNotEqual(same["last_success_at"], first["last_success_at"])
         modified = dict(base, ground="40º")
         changed = observe(modified, same, checked_at="2026-11-08T14:02:00+00:00",
                           event_uuid=EVENT, category_uuid=GP, session="RAC")
-        self.assertEqual((changed["poll_count"], changed["change_count"]), (3, 2))
+        self.assertEqual((changed["poll_count"], changed["change_count"]), (3, 1))
         self.assertEqual(changed["ground"], "40º")
         self.assertEqual(changed["updated_at"], changed["last_success_at"])
+
+    def test_restart_baseline_does_not_claim_new_measurement(self):
+        observe = MODULE.observe_weather_report
+        report = {"air": "15º", "humidity": "56", "source_session_id": "wup"}
+        first = observe(report, None, checked_at="2026-11-29T12:10:00+00:00",
+                        event_uuid=EVENT, category_uuid=GP, session="WUP")
+        # A restart loses in-memory history. Identical historical values
+        # must not suddenly appear to be a new weather observation.
+        restarted = observe(report, None, checked_at="2026-11-29T12:23:00+00:00",
+                            event_uuid=EVENT, category_uuid=GP, session="WUP")
+        self.assertIsNone(first["updated_at"])
+        self.assertIsNone(restarted["updated_at"])
+        self.assertEqual(restarted["change_count"], 0)
+        self.assertEqual(restarted["first_seen_at"], restarted["checked_at"])
+        repeated = observe(report, restarted, checked_at="2026-11-29T12:24:00+00:00",
+                           event_uuid=EVENT, category_uuid=GP, session="WUP")
+        self.assertIsNone(repeated["updated_at"])
+        self.assertEqual(repeated["first_seen_at"], restarted["first_seen_at"])
+        changed = observe(dict(report, humidity="58"), repeated,
+                          checked_at="2026-11-29T12:25:00+00:00",
+                          event_uuid=EVENT, category_uuid=GP, session="WUP")
+        self.assertEqual(changed["updated_at"], changed["checked_at"])
+        self.assertEqual(changed["change_count"], 1)
 
     def test_failure_preserves_known_values_without_fake_success(self):
         observe = MODULE.observe_weather_report
@@ -103,7 +127,7 @@ class WeatherSelection(unittest.TestCase):
         self.assertEqual(failed["air"], "25º")
         self.assertEqual(failed["last_success_at"], previous["last_success_at"])
         self.assertEqual(failed["updated_at"], previous["updated_at"])
-        self.assertEqual((failed["poll_count"], failed["change_count"]), (2, 1))
+        self.assertEqual((failed["poll_count"], failed["change_count"]), (2, 0))
         missing = observe(None, failed, checked_at="2026-11-08T14:02:00+00:00",
                           event_uuid=EVENT, category_uuid=GP, session="RAC", status="no_data")
         self.assertEqual(missing["fetch_status"], "no_data")
