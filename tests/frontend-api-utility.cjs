@@ -36,7 +36,7 @@ const button=(type,action)=>({
   hasAttribute:key=>key===type,
   getAttribute:key=>key==='data-mgp-util-action'?action:null
 });
-const event=(obj)=>({target:{closest:()=>obj}});
+const event=(obj)=>({target:{closest:selector=>selector==='[data-mgp-util-toggle],[data-mgp-util-action],[data-mgp-util-copy]'?obj:null}});
 (async()=>{
  vm.runInNewContext(source,ctx);await Promise.resolve();await Promise.resolve();
  const card=new Timing();card.connectedCallback();
