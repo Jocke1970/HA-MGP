@@ -50,6 +50,41 @@ class BroadcastScheduleTests(unittest.TestCase):
         self.assertEqual(rows[0]["name"], "Practice")
         self.assertNotIn("verified-results-uuid", [x["id"] for x in rows])
 
+    def test_valencia_sprint_restart_uses_results_id_not_stale_broadcast(self):
+        results = [{"category": "MotoGP", "name": "Sprint", "type": "SPR",
+                    "date_utc": "2026-11-28T14:25:00+00:00",
+                    "id": "d7a89423-9dfe-40c1-b374-5021c27c1906",
+                    "status": "FINISHED"}]
+        event = {"broadcasts": [
+            session("2026-11-28T14:00:00+00:00", "SPR", status="FINISHED")
+        ]}
+        self.assertEqual(Broadcast.broadcast_schedule_rows(event, results, "Europe/Madrid"), [])
+        self.assertEqual(results[0]["id"], "d7a89423-9dfe-40c1-b374-5021c27c1906")
+
+    def test_true_distinct_results_restart_does_not_get_merged(self):
+        results = [
+            {"category": "MotoGP", "name": "Sprint", "type": "SPR",
+             "date_utc": "2026-11-28T14:00:00+00:00", "id": "a"},
+            {"category": "MotoGP", "name": "Sprint", "type": "SPR",
+             "date_utc": "2026-11-28T14:25:00+00:00", "id": "b"},
+        ]
+        event = {"broadcasts": [session("2026-11-28T13:55:00+00:00", "SPR")]}
+        rows = Broadcast.broadcast_schedule_rows(event, results, "Europe/Madrid")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source"], "broadcast_schedule")
+
+    def test_different_class_kind_day_and_far_times_still_show(self):
+        results = [{"category": "MotoGP", "name": "Sprint", "type": "SPR",
+                    "date_utc": "2026-11-28T14:25:00+00:00", "id": "verified"}]
+        event = {"broadcasts": [
+            session("2026-11-28T14:00:00+00:00", "SPR", "Moto2"),
+            session("2026-11-28T14:00:00+00:00", "RAC", "MotoGP"),
+            session("2026-11-29T14:00:00+00:00", "SPR", "MotoGP"),
+            session("2026-11-28T10:00:00+00:00", "SPR", "MotoGP"),
+        ]}
+        rows = Broadcast.broadcast_schedule_rows(event, results, "Europe/Madrid")
+        self.assertEqual(len(rows), 4)
+
     def test_offset_aware_start_is_not_misread_as_results_wall_time(self):
         event = {"broadcasts": [session("2026-11-20T10:45:00+0100", "FP1")]}
         rows = Broadcast.broadcast_schedule_rows(event, [], "Europe/Lisbon")
