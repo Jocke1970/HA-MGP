@@ -34,7 +34,7 @@ class Overview {
     this.shadowRoot=this.root;
   }
   _weather(){return '<section class="panel">OLD SEPARATE WEATHER PANEL</section>';}
-  _schedule(){return '<section><div class="head"><strong>🗓️ Helgens schema</strong><span class="muted">Status</span></div><div class="cats">Filters</div><div class="day">Days</div><div class="empty">Inga pass i aktuell evenemangsdata för valt filter.</div></section>';}
+  _schedule(){return this.customSchedule||'<section><div class="head"><strong>🗓️ Helgens schema</strong><span class="muted">Status</span></div><div class="cats">Filters</div><div class="day">Days</div><div class="empty">Inga pass i aktuell evenemangsdata för valt filter.</div></section>';}
   _click(){}
 
   _render(){
@@ -251,6 +251,28 @@ const context={customElements:{
   assert.match(card._schedule(),/Helgens schema/,'inline schedule has accessible schedule title');
   assert.match(card._schedule(),/Detaljerat helgschema är ännu inte tillgängligt/);
   assert.match(card._schedule(),/Visa MotoGP:s officiella schema/);
+  // Forecast belongs in the proper future session tile, not a second station.
+  const forecastAttrs=card._hass.states['sensor.motogp_next_race'].attributes;
+  forecastAttrs.openmeteo_forecast={kind:'model_forecast',event_id:'qatar-gp',
+    current:{temperature_2m:18,wind_speed_10m:7.2,relative_humidity_2m:55},
+    sessions:[{category:'Moto2',name:'Race',scheduled_start_utc:'2026-11-29T11:15:00Z',
+      temperature_2m:16.5,precipitation_probability:20,precipitation:0.3}]};
+  card.customSchedule='<section><div class="head"><strong>🗓️ Helgens schema</strong><span class="muted">Status</span></div>'+
+    '<div class="day"><button class="daybtn" data-day="2026-11-29">SÖNDAG</button>'+
+    '<div class="tiles"><div class="tile"><div class="row"><strong>12:15</strong></div>'+
+    '<div class="name">Moto2 · Race</div></div></div></div></section>';
+  const forecastSchedule=card._schedule();
+  assert.match(forecastSchedule,/mgp-session-weather/,'forecast inserted into the Moto2 Race tile');
+  assert.match(forecastSchedule,/16,5 °C/);
+  assert.match(forecastSchedule,/20 %/);
+  assert.match(forecastSchedule,/0,3 mm/);
+  card._render();
+  assert.doesNotMatch(card.root.innerHTML,/Sessionsprognos · Open-Meteo/,
+    'event hero no longer duplicates per-session forecast list');
+  assert.match(card.root.innerHTML,/Vind \(Open-Meteo\): 2,0 m\/s/,
+    'wind is converted from km/h to m/s in the single weather panel');
+  delete card.customSchedule;
+  delete forecastAttrs.openmeteo_forecast;
   card._scheduleOpen=false;
   const first=card.root.innerHTML;
   card._render();assert.equal(card.root.innerHTML,first,'no duplicate panels');
