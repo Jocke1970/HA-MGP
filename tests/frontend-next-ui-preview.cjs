@@ -336,6 +336,48 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   assert.match(source,/border:1px solid var\(--divider-color,rgba\(127,127,127,\.24\)\)/);
   assert.match(source,/overflow:hidden\}/,'thin outlined bar clips team fill');
   assert.match(source,/table-layout:fixed/);
+  // Championship view: calendar-derived modes, conservative live projection,
+  // and podiums only once the final weekend has passed.
+  overview._standingTab='MotoGP';
+  overview._standingOpen=true;
+  overview._hass.states['sensor.motogp_current_season']={state:'2026',attributes:{year:2026}};
+  const dates=['2026-03-01','2026-03-15','2026-04-05','2026-04-19',
+    '2026-05-03','2026-05-17','2026-06-07','2026-06-21',
+    '2026-09-20','2026-10-04','2026-10-18','2026-10-25'];
+  race.attributes.season_calendar=dates.map((day,i)=>({id:i+1,date_start:day,date_end:day}));
+  overview._snapshot={day:'2026-09-20',name:'Race',category:'MotoGP',
+    riders:[{number:93,position:1,status_id:1,rider_id:93}]};
+  overview._live={name:'Race',category:'MotoGP'};
+  overview._standingMode='live';
+  overview._render();
+  assert.match(overview.view.innerHTML,/data-motogp-standing-mode="live"/,
+    'late season exposes live projection selector');
+  assert.match(overview.view.innerHTML,/PRELIMINÄR PROGNOS/,
+    'active race projection is explicitly preliminary');
+  assert.match(overview.view.innerHTML,/Prognos: \+25 p/,
+    'race P1 adds 25 projected points to standing rider number');
+  overview._standingMode='title';
+  overview._render();
+  assert.match(overview.view.innerHTML,/4 GP-helger återstår/,
+    'title maths counts remaining scheduled weekends');
+  assert.match(overview.view.innerHTML,/upp till 148 poäng kvar/,
+    'MotoGP conservative bound is 37 per remaining GP weekend');
+  overview._live={name:'Race',category:'Moto2'};
+  overview._standingMode='live';
+  overview._render();
+  assert.match(overview.view.innerHTML,/Ingen säker liveprognos/,
+    'cross-class live must not alter MotoGP standings');
+  now=Date.parse('2026-11-29T12:00:00Z');
+  overview._live=null;
+  overview._standingMode='official';
+  overview._render();
+  assert.match(overview.view.innerHTML,/🏆1/,
+    'final official standings award trophy only after the season');
+  assert.match(overview.view.innerHTML,/VÄRLDSMÄSTARE/,
+    'season winner is labelled world champion');
+  assert.doesNotMatch(overview.view.innerHTML,/data-motogp-standing-mode="live"/,
+    'no speculative live toggle when season is finished');
+  now=Date.parse('2026-09-20T13:46:00+02:00');
   overview._standingOpen=false;
   overview._live={category:'MotoGP',name:'Q2'};
   assert.match(overview._schedule(race,new Clock()),/FULL WEEKEND SCHEDULE/);
