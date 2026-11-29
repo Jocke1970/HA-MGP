@@ -124,6 +124,8 @@ const context={customElements:{
   assert.match(card.root.innerHTML,/Absolut banrekord/,'absolute class record belongs in history');
   // 2026 Valencia Moto2 pole beats the prior absolute record. Display a
   // clearly marked 2026 candidate, retaining 2025 as the verified baseline.
+  const savedRecords=attrs.records_by_category;
+  attrs.records_by_category={...savedRecords,Moto2:[]};
   attrs.start_grids={Moto2:[{position:1,time:"1'31.389",rider:'Senna Agius'}]};
   card._render();
   assert.match(card.root.innerHTML,/Senna Agius · 1&#39;31.389/);
@@ -138,6 +140,7 @@ const context={customElements:{
   assert.doesNotMatch(card.root.innerHTML,/Rekordkandidat 2026/,
     'invalid qualifying times must not produce records');
   delete attrs.start_grids;
+  attrs.records_by_category=savedRecords;
 
   // Explicit open/close control must survive ordinary HA re-renders.
   assert.match(card.root.innerHTML,/data-mgp-history-close/);
