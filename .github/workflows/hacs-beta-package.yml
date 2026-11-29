@@ -52,10 +52,10 @@ jobs:
           node-version: '22'
       - name: Enforce release ancestry and protect published UI bundle
         run: python3 scripts/verify_beta_lineage.py
-      - name: Verify pinned b53 HACS UI bytes
+      - name: Verify pinned b61 HACS UI bytes
         run: |
-          test "$(git hash-object custom_components/motogp_sensor/www/ha-mgp.js)" = 3af27792e505deb2146edf4c92680aaed9e9e6ac
-          test "$(git hash-object custom_components/motogp_sensor/www/ha-motogp-next.js)" = 3af27792e505deb2146edf4c92680aaed9e9e6ac
+          test "$(git hash-object custom_components/motogp_sensor/www/ha-mgp.js)" = e382d072dbe471445f94edac42a61afccc5361cb
+          test "$(git hash-object custom_components/motogp_sensor/www/ha-motogp-next.js)" = e382d072dbe471445f94edac42a61afccc5361cb
           python3 -m unittest discover -s tests -p 'test_weekend_preparation.py' -v
           python3 tests/test_circuit_facts_preview.py
           node tests/frontend-next-weekend-status.cjs
