@@ -1079,7 +1079,13 @@
   const SPRINT_POINTS=[12,9,7,6,5,4,3,2,1];
   const finishPoints=(r,category,name)=>{
     const rank=Number(r?.position);
-    if(!Number.isInteger(rank)||rank<1||Number(r?.num_lap)<=0)return null;
+    const currentLap=Number(r?.num_lap),completedLap=Number(r?.last_lap);
+    // num_lap is the lap entered, NOT proof of passing the finish line.
+    // Require the last lap to have been completed, even when the rider was lapped.
+    // Missing/stale completed-lap data is not evidence of a finish.
+    if(!Number.isInteger(rank)||rank<1||
+      !Number.isInteger(currentLap)||currentLap<=0||
+      !Number.isInteger(completedLap)||completedLap<currentLap)return null;
     const isRace=/^race$/i.test(String(name||''));
     const isSprint=category==='MotoGP'&&/^sprint$/i.test(String(name||''));
     if(!isRace&&!isSprint)return null;
