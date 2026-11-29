@@ -566,7 +566,7 @@
     function liveProjection(card,tab,rows,season){
       if(!season||season.remaining>Math.ceil(season.total/2))return null;
       const live=card._live,snap=card._snapshot;
-      if(!live||!snap||live.category!==tab||snap.category!==tab||
+      if(!live||!snap||!card._today||snap.day!==card._today||live.category!==tab||snap.category!==tab||
           session(live.name)!==session(snap.name))return null;
       const name=session(live.name);
       if(name!=='Race'&&!(name==='Sprint'&&tab==='MotoGP'))return null;
