@@ -120,7 +120,7 @@ def observe_weather_report(
         # Results condition has no authoritative sample/measurement timestamp.
         baseline = old is None or not old.get("last_success_at")
         changed = not baseline and (
-            any(old.get(k) != report.get(k) for k in WEATHER_FIELDS)
+            any((old.get(k) or "") != (report.get(k) or "") for k in WEATHER_FIELDS)
             or old.get("source_session_id") != report.get("source_session_id")
         )
         result["last_success_at"] = checked_at
