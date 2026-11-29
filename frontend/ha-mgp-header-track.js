@@ -235,13 +235,17 @@ function shortTime(raw){
   return 'rapporterat '+date.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
 }
 function sessionWeather(forecastSessions,category,name,day,time){
+    const formatTemp=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?
+      Number(v).toFixed(1).replace('.',',')+' °C':'—';
+    const formatRain=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?
+      Math.round(Number(v))+' %':'—';
     const matching=forecastSessions.find(x=>{
       const stamp=Date.parse(String(x.scheduled_start_utc||''));
       if(!Number.isFinite(stamp))return false;
       const local=new Date(stamp).toLocaleString('sv-SE',{
         timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',
         day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-      const match=/^(\\d{4})-(\\d{2})-(\\d{2})[ ,]+(\\d{2}):(\\d{2})/.exec(local);
+      const match=/^(\d{4})-(\d{2})-(\d{2})[ ,]+(\d{2}):(\d{2})/.exec(local);
       const localKey=match?match[1]+'-'+match[2]+'-'+match[3]:null;
       const localTime=match?match[4]+':'+match[5]:null;
       return x.category===category&&String(x.name||'').trim().toLowerCase()===
@@ -630,17 +634,17 @@ function install(){
     // the base schedule's day filters, status logic or click handlers.
     let scheduleDay='';
     const withWeather=rawContent.split(/(?=<div class="day">)/).map(segment=>{
-      const date=/data-day="(\\d{4}-\\d{2}-\\d{2})"/.exec(segment);
+      const date=/data-day="(\d{4}-\d{2}-\d{2})"/.exec(segment);
       if(date)scheduleDay=date[1];
       if(!scheduleDay)return segment;
-      return segment.replace(/(<div class="tile\\b[^>]*>[\\s\\S]*?<div class="name">)([^<]+)(<\\/div>)/g,
+      return segment.replace(/(<div class="tile\b[^>]*>[\s\S]*?<div class="name">)([^<]+)(<\/div>)/g,
         (full,prefix,label,end)=>{
-          const match=/^\\s*(MotoGP|Moto2|Moto3)\\s*·\\s*(.*?)\\s*$/.exec(label);
-          const time=/<strong>(\\d{2}:\\d{2})<\\/strong>/.exec(prefix);
+          const match=/^\s*(MotoGP|Moto2|Moto3)\s*·\s*(.*?)\s*$/.exec(label);
+          const time=/<strong>(\d{2}:\d{2})<\/strong>/.exec(prefix);
           if(!match||!time)return full;
           const note=sessionWeather(sessionsForecast,match[1],match[2],scheduleDay,time[1]);
           // Do not display a historical forecast on a completed session.
-          if(/\\b(?:done)\\b/.test(prefix.slice(0,100)))return full;
+          if(/\b(?:done)\b/.test(prefix.slice(0,100)))return full;
           return prefix+label+end+note;
         });
     }).join('');
