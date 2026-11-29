@@ -279,6 +279,7 @@ const context={customElements:{
   delete card.customSchedule;
   delete forecastAttrs.openmeteo_forecast;
   card._scheduleOpen=false;
+  card._render();
   const first=card.root.innerHTML;
   card._render();assert.equal(card.root.innerHTML,first,'no duplicate panels');
   assert.equal(docs.length,1,'single style');
