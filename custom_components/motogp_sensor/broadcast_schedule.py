@@ -12,6 +12,37 @@ from typing import Any
 from .schedule_time import session_wall_time_to_utc
 
 
+
+def _session_kind(name: Any, type_: Any) -> str:
+    """Match only unambiguous types; RAC2 etc remain separate."""
+    raw = str(type_ or "").strip().upper()
+    label = str(name or "").strip().upper()
+    for candidate in (raw, label):
+        if candidate in {"SPR", "SPRINT"}:
+            return "SPR"
+        if candidate in {"RAC", "RACE"}:
+            return "RAC"
+        if candidate in {"WUP", "WARM UP", "WARMUP"}:
+            return "WUP"
+        if candidate in {"PR", "PRACTICE"}:
+            return "PR"
+        if re.fullmatch(r"(?:FP[1-9][0-9]?|Q[1-9][0-9]?)", candidate):
+            return candidate
+    return ""
+
+
+def _utc_datetime(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            return None
+        return stamp.astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
 def broadcast_schedule_rows(
     event: dict[str, Any] | None,
     known_sessions: list[dict[str, Any]],
@@ -24,6 +55,19 @@ def broadcast_schedule_rows(
         (str(row.get("category") or ""), str(row.get("date_utc") or row.get("date") or "")[:16])
         for row in known_sessions if isinstance(row, dict)
     }
+    # For schedule-only Broadcast rows, prefer a unique authenticated Results
+    # session of the same kind/class on the same UTC day within 90 minutes.
+    # This catches Valencia's delayed Sprint (15:00 vs 15:25), without
+    # collapsing separate Results sessions (e.g. RAC/RAC2 restarts).
+    results_by_kind: dict[tuple[str, str, str], list[datetime]] = {}
+    for existing in known_sessions:
+        if not isinstance(existing, dict) or not existing.get("id"):
+            continue
+        category = str(existing.get("category") or "")
+        kind = _session_kind(existing.get("name"), existing.get("type"))
+        stamp = _utc_datetime(existing.get("date_utc"))
+        if category and kind and stamp:
+            results_by_kind.setdefault((category, stamp.date().isoformat(), kind), []).append(stamp)
     result: list[dict[str, Any]] = []
     for item in broadcasts:
         if not isinstance(item, dict) or str(item.get("type") or "").upper() != "SESSION":
@@ -68,6 +112,14 @@ def broadcast_schedule_rows(
                  "WUP": "Warm Up", "PR": "Practice"}.get(label, label)
         if not label:
             continue
+        kind = _session_kind(label, short)
+        utc_stamp = _utc_datetime(utc)
+        if kind and utc_stamp:
+            matches = results_by_kind.get((category_name, utc_stamp.date().isoformat(), kind), [])
+            # Deduplicate only with exactly one matching, genuinely identified
+            # Results session; ambiguous restarts remain visible for diagnosis.
+            if len(matches) == 1 and abs((utc_stamp - matches[0]).total_seconds()) <= 90 * 60:
+                continue
         result.append({
             "id": "",  # Deliberately not an authenticated Results-session ID.
             "category": category_name,
