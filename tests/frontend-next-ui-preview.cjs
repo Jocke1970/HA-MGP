@@ -188,7 +188,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   assert.match(raceFinish,/20 p/);
   assert.match(raceFinish,/16 p/);
   assert.match(raceFinish,/0 p/,'classified P16 gets no points');
-  assert.match(raceFinish,/RETIRED[\\s\\S]*?nt-race-points">—/,'retired rider does not get points');
+  assert.match(raceFinish,/RETIRED[\s\S]*?nt-race-points">—/,'retired rider does not get points');
   finalTable._snapshot.category='MotoGP';
   finalTable._snapshot.name='Sprint';
   finalTable._hass.states.status.attributes.category='MotoGP';
