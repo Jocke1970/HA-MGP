@@ -123,6 +123,32 @@
       c:'var(--divider-color,#b4b4b4)';
   };
   const lap=v=>valid(v)&&!/^0+(?:[.:']0+)?$/.test(String(v).trim())?String(v):'—';
+  const RACE_POINTS=[25,20,16,13,11,10,9,8,7,6,5,4,3,2,1];
+  const SPRINT_POINTS=[12,9,7,6,5,4,3,2,1];
+  const finishPoints=(r,category,name)=>{
+    const rank=Number(r?.position);
+    if(!Number.isInteger(rank)||rank<1||Number(r?.num_lap)<=0)return null;
+    const isRace=/^race$/i.test(String(name||''));
+    const isSprint=category==='MotoGP'&&/^sprint$/i.test(String(name||''));
+    if(!isRace&&!isSprint)return null;
+    const classified=String(r?.status_id??'')==='1'||
+      /^(CL|CLASSIFIED|FINISHED)$/i.test(String(r?.status_name||'').trim());
+    if(!classified)return null;
+    return (isSprint?SPRINT_POINTS:RACE_POINTS)[rank-1]??0;
+  };
+  const finalClassification=card=>{
+    const snap=card._snapshot,st=card._hass?.states?.[card._ids?.status];
+    if(!snap||card._live||! /^(race|sprint)$/i.test(String(snap.name||'')))return false;
+    const session=card._hass?.states?.[card._ids?.session];
+    const stCat=cat(st?.attributes?.category||session?.attributes?.category);
+    const stName=String(session?.state||'').trim();
+    const matching=stCat===snap.category&&stName.toLowerCase()===String(snap.name).toLowerCase();
+    const complete=String(st?.attributes?.session_status_id||'').toUpperCase()==='F'||
+      String(st?.state||'').toLowerCase()==='finished';
+    if(matching&&complete)card._mgpFinalResultKey=snap.key||[snap.day,snap.category,snap.name].join('|');
+    return card._mgpFinalResultKey===(snap.key||[snap.day,snap.category,snap.name].join('|'));
+  };
+
   // Only compare two complete observations in the SAME session.
   // Never confuse race movement with starting-grid differences.
   const movementFor=card=>{
@@ -187,6 +213,8 @@
     .nt-race-pos-change.up{color:#16803b}.nt-race-pos-change.down{color:#d39a00}
     .nt-position-zero{color:var(--secondary-text-color);font-weight:750}
     .nt-position-empty{color:var(--secondary-text-color)}
+    .nt-podium-medal{display:inline-block;font-size:15px;line-height:1;vertical-align:middle}
+    .nt-race-points{font-size:12px;font-weight:850;color:var(--primary-text-color);white-space:nowrap}
     .nt-session-record strong{color:var(--motogp-fastest-lap-color,var(--error-color,#b71c1c))}
     /* Records and observed fastest lap are part of the timing HEADER, not table rows. */
     .mgp-timing-header{border-bottom:1px solid var(--divider-color,#ddd)}
@@ -407,6 +435,8 @@
       html=html.replace('<span>SENASTE</span>','<span>SENASTE VARV</span>')
         .replace('<span>Δ FRAMFÖR</span>','<span>FRAMFÖR</span>')
         .replace('<span>Δ LEDARE</span>','<span>LEDARE</span>');
+      const raceFinished=finalClassification(this);
+      if(raceFinished)html=html.replace('<span>LEDARE</span>','<span>VINNARE</span>');
       const fastest=fastestSnapshotLap(this);
       const positionChanges=movementFor(this);
       let n=0;
@@ -419,6 +449,16 @@
       html=parts.map((row,i)=>{
         if(!i||!riderStart.test(row.slice(0,400)))return row;
         const r=this._snapshot.riders[n++];if(!r)return row;
+        if(raceFinished){
+          const rank=Number(r.position);
+          if(Number.isInteger(rank)&&rank>=1&&rank<=3){
+            const medal=['🥇','🥈','🥉'][rank-1];
+            const cell='<span>'+esc(rank)+'</span>';
+            if(row.includes(cell))row=row.replace(cell,
+              '<span class="nt-race-pos"><span class="nt-podium-medal" aria-label="Pallplats '+rank+'">'+medal+'</span> '+rank+'</span>');
+          }
+          if(rank===1)row=row.replace('<span>LEDARE</span>','<span>VINNARE</span>');
+        }
         const riderId=String(r.rider_id??'').trim();
         const movement=positionChanges.get(riderId);
         if(Number.isInteger(movement)&&movement!==0){
@@ -453,7 +493,13 @@
         const text=change===null?'—':change>0?`▲ +${change}`:change<0?`▼ −${Math.abs(change)}`:'= 0';
         const cl=change===null?'nt-position-empty':change>0?'nt-position-up':change<0?'nt-position-down':'nt-position-zero';
         const end=`<span>${esc(status)}</span></div>`;
-        if(row.includes(end))row=row.replace(end,`<span class="nt-status-pair"><strong class="${cl}">${text}</strong>`+
+        if(raceFinished){
+          const points=finishPoints(r,this._snapshot.category,this._snapshot.name);
+          const awarded=points===null?'—':points+' p';
+          if(row.includes(end))row=row.replace(end,
+            '<span class="nt-status-pair"><strong class="nt-race-points">'+esc(awarded)+
+            '</strong><small>'+esc(status)+'</small></span></div>');
+        }else if(row.includes(end))row=row.replace(end,`<span class="nt-status-pair"><strong class="${cl}">${text}</strong>`+
           `<small>${esc(status)}</small></span></div>`);
         return row;
       }).join('').slice(1);
