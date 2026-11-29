@@ -1,13 +1,15 @@
-# HA-MGP 2026.11.0b55 – API-verktygets klassväljare
+# HA-MGP 2026.11.0b56 – helgprognos och slutresultat
 
-**HACS beta:** `2026.11.0b55` · **Frontend:** `0.3.0-dev.101`
+**HACS beta:** `2026.11.0b56` · **Frontend:** `0.3.0-dev.101`
 
-- Åtgärdar att klassväljaren under API-verktyg hoppar tillbaka till MotoGP när Moto2 eller Moto3 väljs.
-- Native Results-session-väljaren kan nu slutföra sitt val innan kortet ritas om.
-- Regressionstester omfattar byte MotoGP → Moto2 → Moto3, återrendering och korrekt Results-UUID.
-- Alla förbättringar från b54 finns kvar: gröna/gula POS-pilar, Open-Meteo och timingdiagnostik.
-- Inga ändringar i API-polling eller timinginspelning.
+- Open-Meteos sessionsprognoser visas i respektive passruta i helgschemat, i stället för en separat lista under Banväder.
+- En sammanhållen vädersektion: verifierade sessionsvärden där de är aktuella, annars tydligt märkta Open-Meteo-modellvärden.
+- Vind i m/s (konverterat från Open-Meteos km/h).
+- Avslutade Race/Sprint visar VINNARE i stället för LEDARE, 🥇🥈🥉 för topp tre och poäng i statuskolumnen.
+- Grand Prix: 25,20,16,13,11,10,9,8,7,6,5,4,3,2,1. MotoGP Sprint: 12,9,7,6,5,4,3,2,1.
+- Poäng endast för slutklassificerade förare; ingen extra poäng för snabbaste varvet.
+- Oförändrad timingloggning, backend och TV-delay. b55:s klassväljarfix och b54:s positionspilar ingår.
 
-**Test:** Uppgradera till b55, starta om Home Assistant, hårdladda webbläsaren och välj Moto2/Moto3 under API-verktyg. Result-sessionerna ska följa vald klass utan att menyn hoppar tillbaka.
+**Test:** Uppgradera i HACS, starta om Home Assistant och hårdladda webbläsaren. Öppna helgschemat för sessionsprognoser, kontrollera vindens enhet och avslutade Race/Sprint-tabeller.
 
-**Rollback:** `2026.11.0b54`. `main` oförändrad.
+**Rollback:** `2026.11.0b55`. `main` orörd.
