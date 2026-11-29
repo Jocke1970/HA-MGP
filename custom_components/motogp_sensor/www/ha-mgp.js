@@ -334,9 +334,9 @@
       this._track(now,race);
       const event=valid(race?.state)?race.state:'Inget evenemang tillgängligt';
       const meta=[a.circuit,a.country,a.date_start&&a.date_end?dateRange(a.date_start,a.date_end):''].filter(valid);
-      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.101</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
+      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.102</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
         this._schedule(race,now)+`<div class="root">${this._weather()}${this._timing()}</div>`+
-        `<div class="foot">HA-MGP UI · 0.3.0-dev.101 · UI-preview</div></div>`;
+        `<div class="foot">HA-MGP UI · 0.3.0-dev.102 · UI-preview</div></div>`;
     }
     getCardSize(){return 8;}
     getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
@@ -1169,8 +1169,9 @@
     .nt-status-pair{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}
     .nt-status-pair small{font-size:10px;color:var(--secondary-text-color)}
     .nt-position-up{color:#16803b;font-weight:900}.nt-position-down{color:#d39a00;font-weight:900}
-    .nt-race-pos{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
-    .nt-race-pos-change{font-size:10px;font-weight:900;line-height:1}
+    .nt-race-pos{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;height:100%;min-height:34px;box-sizing:border-box;border-radius:5px}
+    .nt-race-pos.up{background:rgba(22,128,59,.23)}.nt-race-pos.down{background:rgba(211,154,0,.26)}
+    .nt-race-pos-change{font-size:14px;font-weight:900;line-height:1}
     .nt-race-pos-change.up{color:#16803b}.nt-race-pos-change.down{color:#d39a00}
     .nt-position-zero{color:var(--secondary-text-color);font-weight:750}
     .nt-position-empty{color:var(--secondary-text-color)}
@@ -1432,7 +1433,7 @@
           // Scope replacement to the very first position cell in this rider row.
           const rankCell='<span>'+esc(rank)+'</span>';
           if(rank>0&&row.includes(rankCell))row=row.replace(rankCell,
-            '<span class="nt-race-pos">'+esc(rank)+marker+'</span>');
+            '<span class="nt-race-pos '+(upward?'up':'down')+'">'+esc(rank)+marker+'</span>');
         }
         if(r.nation)row=row.replace('<span class="nt-person-text"><b>',
           '<span class="nt-person-text"><b>'+riderFlag(r.nation));
