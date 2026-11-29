@@ -1,13 +1,13 @@
-# HA-MGP 2026.11.0b54 – positionsförändring i livetiming
+# HA-MGP 2026.11.0b55 – API-verktygets klassväljare
 
-**HACS beta:** `2026.11.0b54` · **Frontend:** `0.3.0-dev.101`
+**HACS beta:** `2026.11.0b55` · **Frontend:** `0.3.0-dev.101`
 
-- Live POS-kolumnen visar **grön ▲ + antal platser upp** och **gul ▼ + antal platser ner** vid ändrad klassificering.
-- Positionsförändringen jämför samma förar-ID mellan två uppdateringar av samma session; inget påhittat hopp i första snapshot och inget läckage mellan pass.
-- POS-kolumnen är något bredare för tydliga markeringar.
-- Open-Meteo och direkt sessionsprognos från b53 ingår oförändrat, liksom timingdiagnostiken och Valencia Sprint-fixen.
-- Ändringen är read-only i frontend och påverkar inte live-API eller inspelning.
+- Åtgärdar att klassväljaren under API-verktyg hoppar tillbaka till MotoGP när Moto2 eller Moto3 väljs.
+- Native Results-session-väljaren kan nu slutföra sitt val innan kortet ritas om.
+- Regressionstester omfattar byte MotoGP → Moto2 → Moto3, återrendering och korrekt Results-UUID.
+- Alla förbättringar från b54 finns kvar: gröna/gula POS-pilar, Open-Meteo och timingdiagnostik.
+- Inga ändringar i API-polling eller timinginspelning.
 
-**Test:** Uppgradera i HACS, starta om Home Assistant och hårdladda webbläsaren. När en förare byter position under Moto2 eller MotoGP ska POS visa rörelse, annars bara placeringen. Första snapshot visar inga pilar.
+**Test:** Uppgradera till b55, starta om Home Assistant, hårdladda webbläsaren och välj Moto2/Moto3 under API-verktyg. Result-sessionerna ska följa vald klass utan att menyn hoppar tillbaka.
 
-**Rollback:** `2026.11.0b53`. `main` orörd.
+**Rollback:** `2026.11.0b54`. `main` oförändrad.
