@@ -406,7 +406,10 @@ function venue(card){
         '—':Math.round(Number(current.relative_humidity_2m))+' %']].map(([label,value])=>
        '<div class="mgp-weather-cell"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('')+
     '</div><div class="mgp-weather-source">Open-Meteo · modellvärden, inte banmätning</div>':'';
-  const displayedWeather=modelWeather||weatherHtml;
+  const observedWind=sourceWeather&&forecast&&Number.isFinite(Number(current.wind_speed_10m))?
+    '<div class="mgp-weather-condition" style="margin-top:9px">🌬️ Vind (Open-Meteo): '+
+      esc(formatWind(current.wind_speed_10m))+'</div>':'';
+  const displayedWeather=(modelWeather||weatherHtml)+observedWind;
   const forecastSessions=Array.isArray(forecast?.sessions)?forecast.sessions:[];
   // Schedule render uses the same event-scoped forecast, keyed by class,
   // session name and scheduled wall-clock date/time, not the tile's index.
