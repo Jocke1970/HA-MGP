@@ -127,6 +127,11 @@ class FinishedSessionTests(unittest.TestCase):
         self.assertEqual(result.result["riders"][1]["missing_laps"], 1)
         self.assertEqual(result.result["riders"][1]["best_time"], "1'54.280")
         self.assertNotIn("position", result.result["riders"][0])
+        laps = result.result["riders"][1]["laps"]
+        self.assertEqual([lap["lap"] for lap in laps], [1, 3])
+        self.assertEqual([lap["pb"] for lap in laps], [True, True])
+        self.assertEqual([lap["fastest_observed"] for lap in laps], [False, True])
+        self.assertNotIn("lap_time_estimate", result.result["riders"][1])
         self.assertNotIn("path", result.result)
 
     def test_only_explicit_finished_session(self):
