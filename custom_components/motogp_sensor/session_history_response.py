@@ -37,6 +37,18 @@ def session_history_response(archive: dict[str, Any] | None) -> dict[str, Any]:
         best = min(laps, key=lambda x: (x[1], x[0]))
         last = laps[-1]
         missing = len(set(range(1, last[0] + 1)) - {row[0] for row in laps})
+        # Progressive personal bests are computed only from actually observed
+        # laps. Do not invent missing laps, sectors, or official classifications.
+        previous_best = float("inf")
+        detail = []
+        for number, seconds, time in laps:
+            new_pb = seconds < previous_best
+            if new_pb:
+                previous_best = seconds
+            detail.append({
+                "lap": number, "time": time, "seconds": seconds,
+                "pb": new_pb, "fastest_observed": number == best[0],
+            })
         result.append({
             "rider_id": str(rider_id),
             "name": str(item.get("name") or "")[:96],
@@ -46,6 +58,7 @@ def session_history_response(archive: dict[str, Any] | None) -> dict[str, Any]:
             "best_lap": best[0], "best_time": best[2],
             "best_seconds": best[1],
             "missing_laps": missing, "partial": bool(missing),
+            "laps": detail,
         })
     result.sort(key=lambda r: (r["best_seconds"], r["name"], r["rider_id"]))
     coverage = archive.get("coverage")
