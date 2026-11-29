@@ -20,6 +20,7 @@ from .session_lap_archive import ArchiveError, SessionLapArchive
 from .session_status_overlay import observe_session_status, refreshed_results_statuses
 from .qualifying_grid import q1_eliminated_rows
 from .weather_conditions import select_session_weather, observe_weather_report
+from .openmeteo_weather import circuit_location, forecast_parameters, normalise_forecast
 from .broadcast_schedule import broadcast_schedule_rows, results_sessions_for_event
 from .schedule_time import (
     canonical_time_zone,
@@ -103,6 +104,8 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_static_refresh: datetime | None = None
         self._last_grid_records_refresh: datetime | None = None
         self._last_weather_refresh: datetime | None = None
+        self._last_openmeteo_refresh: datetime | None = None
+        self._openmeteo_event_id: str | None = None
         self._last_live_poll_at: datetime | None = None
         self._prev_live_online: bool | None = None
         self._prev_session_status: str | None = None
@@ -144,6 +147,7 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "session_status_by_category": {},
             "schedule_categories": [],
             "track_weather": None,
+            "openmeteo_forecast": None,
         }
 
     # ── Public helpers for entities ─────────────────────────────────────────
@@ -328,6 +332,23 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     err,
                 )
 
+        # 2a2. Independent model forecast (never blocks live timing).
+        # Refresh at most every 30 minutes on race weekends, otherwise 3 h.
+        event = self.static.get("next_event")
+        event_id = str(event.get("id") or "") if isinstance(event, dict) else ""
+        if event_id != (self._openmeteo_event_id or ""):
+            self.static["openmeteo_forecast"] = None
+            self._openmeteo_event_id = event_id
+            self._last_openmeteo_refresh = None
+        forecast_interval = timedelta(minutes=30) if self._race_week else timedelta(hours=3)
+        if event_id and (self._last_openmeteo_refresh is None or
+                         now - self._last_openmeteo_refresh >= forecast_interval):
+            self._last_openmeteo_refresh = now
+            try:
+                await self._async_refresh_openmeteo(now)
+            except (MotogpApiError, ValueError, TypeError) as err:
+                _LOGGER.debug("Open-Meteo forecast unavailable: %s", err)
+
         # 2b. Track/weather conditions for the active session.
         if (
             live is not None
@@ -479,6 +500,24 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.update_interval = LIVE_POLLING_IDLE
 
         return {"live": live, "live_online": live_online}
+
+    async def _async_refresh_openmeteo(self, now: datetime) -> None:
+        """Refresh only the verified circuit for the selected weekend."""
+        event = self.static.get("next_event")
+        if not isinstance(event, dict) or not event.get("id"):
+            return
+        circuit = event.get("circuit")
+        name = circuit.get("name") if isinstance(circuit, dict) else circuit
+        location = circuit_location(name)
+        if location is None:
+            _LOGGER.debug("Open-Meteo: no verified coordinates for %s", name)
+            return
+        data = await self.api.async_get_openmeteo(forecast_parameters(location))
+        forecast = normalise_forecast(
+            data, event_id=str(event["id"]), circuit=location,
+            sessions=self.static.get("weekend_sessions_all") or [], fetched_at=now,
+        )
+        self.static["openmeteo_forecast"] = forecast
 
     async def _async_refresh_live_conditions(
         self, live: dict[str, Any], now: datetime,
