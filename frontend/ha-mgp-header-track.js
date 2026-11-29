@@ -234,6 +234,27 @@ function shortTime(raw){
   const date=new Date(timestamp);
   return 'rapporterat '+date.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
 }
+function sessionWeather(forecastSessions,category,name,day,time){
+    const matching=forecastSessions.find(x=>{
+      const stamp=Date.parse(String(x.scheduled_start_utc||''));
+      if(!Number.isFinite(stamp))return false;
+      const local=new Date(stamp).toLocaleString('sv-SE',{
+        timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',
+        day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+      const match=/^(\\d{4})-(\\d{2})-(\\d{2})[ ,]+(\\d{2}):(\\d{2})/.exec(local);
+      const localKey=match?match[1]+'-'+match[2]+'-'+match[3]:null;
+      const localTime=match?match[4]+':'+match[5]:null;
+      return x.category===category&&String(x.name||'').trim().toLowerCase()===
+        String(name||'').trim().toLowerCase()&&localKey===day&&localTime===time;
+    });
+    if(!matching)return '';
+    return '<div class="mgp-session-weather" aria-label="Open-Meteo prognos vid sessionsstart">'+
+      '🌤️ '+esc(formatTemp(matching.temperature_2m))+
+      ' · 💧 '+esc(formatRain(matching.precipitation_probability))+
+      (matching.precipitation===null||matching.precipitation===undefined?'':' · '+
+        esc(String(matching.precipitation).replace('.',','))+' mm')+
+      '</div>';
+}
 function venue(card){
   const attrs=card._hass?.states?.[card._ids?.race]?.attributes||{};
   const circuit=String(attrs.circuit||'').trim();
@@ -386,27 +407,7 @@ function venue(card){
   const forecastSessions=Array.isArray(forecast?.sessions)?forecast.sessions:[];
   // Schedule render uses the same event-scoped forecast, keyed by class,
   // session name and scheduled wall-clock date/time, not the tile's index.
-  const sessionWeather=(category,name,day,time)=>{
-    const matching=forecastSessions.find(x=>{
-      const stamp=Date.parse(String(x.scheduled_start_utc||''));
-      if(!Number.isFinite(stamp))return false;
-      const local=new Date(stamp).toLocaleString('sv-SE',{
-        timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',
-        day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-      const match=/^(\\d{4})-(\\d{2})-(\\d{2})[ ,]+(\\d{2}):(\\d{2})/.exec(local);
-      const localKey=match?match[1]+'-'+match[2]+'-'+match[3]:null;
-      const localTime=match?match[4]+':'+match[5]:null;
-      return x.category===category&&String(x.name||'').trim().toLowerCase()===
-        String(name||'').trim().toLowerCase()&&localKey===day&&localTime===time;
-    });
-    if(!matching)return '';
-    return '<div class="mgp-session-weather" aria-label="Open-Meteo prognos vid sessionsstart">'+
-      '🌤️ '+esc(formatTemp(matching.temperature_2m))+
-      ' · 💧 '+esc(formatRain(matching.precipitation_probability))+
-      (matching.precipitation===null||matching.precipitation===undefined?'':' · '+
-        esc(String(matching.precipitation).replace('.',','))+' mm')+
-      '</div>';
-  };
+
   // Weather precedes the circuit outline, which stays flush-right.
   return '<div class="mgp-venue-strip" data-mgp-venue-header>'+
     '<div class="mgp-weather-panel"><div class="mgp-weather-head">'+
@@ -621,6 +622,10 @@ function install(){
     const scheduleUrl=eventCountry.includes('portugal')?
       'https://www.motogp.com/en/calendar/2026/event/portugal/c7f7626b-807f-4a6f-813e-7ad2c68302a3':
       'https://www.motogp.com/en/calendar';
+    const rawForecast=eventAttrs.openmeteo_forecast;
+    const validForecast=rawForecast?.kind==='model_forecast'&&
+      String(rawForecast.event_id)===String(eventAttrs.event_id||'')?rawForecast:null;
+    const sessionsForecast=Array.isArray(validForecast?.sessions)?validForecast.sessions:[];
     // Add model forecast to individual session cards without changing
     // the base schedule's day filters, status logic or click handlers.
     let scheduleDay='';
@@ -633,7 +638,7 @@ function install(){
           const match=/^\\s*(MotoGP|Moto2|Moto3)\\s*·\\s*(.*?)\\s*$/.exec(label);
           const time=/<strong>(\\d{2}:\\d{2})<\\/strong>/.exec(prefix);
           if(!match||!time)return full;
-          const note=sessionWeather(match[1],match[2],scheduleDay,time[1]);
+          const note=sessionWeather(sessionsForecast,match[1],match[2],scheduleDay,time[1]);
           // Do not display a historical forecast on a completed session.
           if(/\\b(?:done)\\b/.test(prefix.slice(0,100)))return full;
           return prefix+label+end+note;
