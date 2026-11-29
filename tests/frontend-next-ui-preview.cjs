@@ -361,6 +361,11 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   assert.match(overview.view.innerHTML,/Ingen säker liveprognos/,
     'stale snapshot must never produce projected points');
   overview._snapshot.day='2026-09-20';
+  overview._snapshot.riders.push({number:22,position:1,status_id:1});
+  overview._render();
+  assert.match(overview.view.innerHTML,/Ingen säker liveprognos/,
+    'duplicate live race positions must not award forecast points');
+  overview._snapshot.riders.pop();
   overview._standingMode='title';
   overview._render();
   assert.match(overview.view.innerHTML,/4 GP-helger återstår/,
