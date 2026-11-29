@@ -596,6 +596,12 @@ def _static_attributes(key: str, coordinator: MotogpCoordinator) -> dict[str, An
                 {} if coordinator.no_spoiler
                 else static.get("session_status_by_category", {})
             )
+            forecast = static.get("openmeteo_forecast")
+            attrs["openmeteo_forecast"] = (
+                forecast if isinstance(forecast, dict)
+                and str(forecast.get("event_id") or "") == str(event.get("id") or "")
+                else None
+            )
             attrs["schedule_categories"] = static.get("schedule_categories", [])
             attrs["session_count_all"] = len(
                 static.get("weekend_sessions_all", [])
