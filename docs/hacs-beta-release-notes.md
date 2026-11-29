@@ -1,14 +1,13 @@
-# HA-MGP 2026.11.0b60 – VM-prognos och slutmedaljer
+# HA-MGP 2026.11.0b61 – korrekt tidsangivelse för banväder
 
-**HACS beta:** `2026.11.0b60` · **Frontend:** `0.3.0-dev.103`
+**HACS beta:** `2026.11.0b61` · **Frontend:** `0.3.0-dev.104`
 
-- Efter säsongens sista GP (48 timmar efter kalenderns slut): 🏆 för P1, 🥈 för P2 och 🥉 för P3 samt texten VÄRLDSMÄSTARE för P1, endast i officiell slutställning.
-- Från ungefär halva säsongen: flikarna Officiell, Live och Mästerskapskamp.
-- Live är en uttryckligt preliminär prognos från aktuell Race/Sprint-placering för samma klass, och ändrar aldrig backendens officiella poäng.
-- Mästerskapskamp visar ett konservativt övre tak för kvarvarande poäng baserat på kalenderns återstående GP-helger (MotoGP högst 37/helg, Moto2/3 högst 25/helg). Pågående helg kan överskatta återstående möjlighet.
-- Om kalender, aktuell raceklass eller tillförlitligt matchad liveförarlista saknas visas officiell ställning utan påhittad prognos.
-- b58:s rekordfix och b59:s POS-färger bevaras.
+- Result API:s sessionsväder saknar verifierad mättidsstämpel. Första hämtning efter omstart är en baslinje, inte en observerad förändring.
+- `checked_at`, `last_success_at` och `first_seen_at` skiljs nu från `updated_at` som endast registreras efter jämförelse med tidigare data.
+- UI skriver tydligt att tid för mätning/senaste förändring är okänd om ingen förändring observerats, och visar Open-Meteo-modellen som separat fallback.
+- Regressionstest täcker omstart och upprepade identiska värden.
+- b60:s VM-ställning, liveprognoser och slutmedaljer samt b59:s POS-färger bevaras.
 
-**Test:** Uppgradera i HACS, starta om Home Assistant och hårdladda webbläsaren. Kontrollera efter säsongen topp tre i officiell VM-ställning för samtliga tre klasser. Live-/titel-lägen testas med aktiv säsong och race.
+**Test:** Kontrollera vid omstart att ett oförändrat WUP-väder inte får en ny observerad ändringstid. Kontrollera korrekt fallback och växling vid verklig förändring.
 
-**Rollback:** `2026.11.0b59`. `main` orörd.
+**Rollback:** `2026.11.0b60`. `main` orörd.
