@@ -8,7 +8,7 @@ import pathlib
 import sys
 import tempfile
 
-UI_BLOB = '2b89591afa2a2ca4977ce869e0ae1140c1810124'
+UI_BLOB = '2abae54d5fcb0bb1388bc4a3f2ce366cde056cb0'
 QUAL_BLOB = 'f52ff0ecef486b3d788b9e740afaf62461c96bfa'
 HEADER_BLOB = 'bd7624052464536cb1d2ca001553a3bd4011bd67'
 HISTORY_BLOB = '8b7038e64df05cb7ffbc1e6059a966c867733fac'
