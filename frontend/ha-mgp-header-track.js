@@ -360,6 +360,31 @@ function venue(card){
       esc(value||'—')+'</strong></div>').join('')+'</div>'+
     (description?'<div class="mgp-weather-condition">'+esc(description)+'</div>':''):
     '<div class="mgp-weather-empty">Ingen banväderrapport tillgänglig ännu</div>';
+  // Open-Meteo is a forecast, NOT a circuit measurement. Display separately.
+  const om=attrs.openmeteo_forecast;
+  const forecast=om&&om.kind==='model_forecast'&&String(om.event_id)===eventId?om:null;
+  const current=forecast?.current||{};
+  const formatTemp=v=>Number.isFinite(Number(v))&&v!==null?Number(v).toFixed(1).replace('.',',')+' °C':'—';
+  const formatRain=v=>Number.isFinite(Number(v))&&v!==null?Math.round(Number(v))+' %':'—';
+  const forecastNow=forecast?
+    '<div class="mgp-weather-condition" style="margin-top:7px">🌦️ Open-Meteo · modellvärden nu: '+
+    esc(formatTemp(current.temperature_2m))+' · vind '+
+    esc(current.wind_speed_10m===null?'—':String(current.wind_speed_10m))+
+    ' km/h</div>':'';
+  const forecasts=Array.isArray(forecast?.sessions)?forecast.sessions:[];
+  const futureForecasts=forecasts.filter(x=>{
+    const stamp=Date.parse(String(x.scheduled_start_utc||''));
+    return Number.isFinite(stamp)&&stamp>=Date.now()-30*60000&&stamp<Date.now()+7*86400000;
+  }).sort((a,b)=>Date.parse(a.scheduled_start_utc)-Date.parse(b.scheduled_start_utc));
+  const forecastHtml=forecast?
+    '<div class="mgp-weather-condition" style="margin-top:8px;font-size:11px"><strong>Sessionsprognos · Open-Meteo</strong>'+
+    (futureForecasts.length?futureForecasts.slice(0,8).map(x=>{
+      const start=new Date(x.scheduled_start_utc).toLocaleString('sv-SE',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+      return '<div style="padding:3px 0">'+esc(start)+' · '+esc(x.category)+' '+esc(x.name)+
+        ' · '+esc(formatTemp(x.temperature_2m))+' · 💧 '+esc(formatRain(x.precipitation_probability))+
+        (x.precipitation===null?'':' · '+esc(x.precipitation)+' mm')+'</div>';
+    }).join(''):'<div>Ingen framtida session inom prognoshorisonten.</div>')+
+    '<small>Regnchans per timme vid schemalagd start, ej för hela racet.</small></div>':'';
   // Weather precedes the circuit outline, which stays flush-right.
   return '<div class="mgp-venue-strip" data-mgp-venue-header>'+
     '<div class="mgp-weather-panel"><div class="mgp-weather-head">'+
@@ -368,7 +393,7 @@ function venue(card){
       (liveWeather?'Banväder · verifierad livekälla':'Sessionsrapport · ingen verifierad live-mätning'):'Rapport för detta GP saknas')+
     (provenance?' · '+esc(provenance):'')+'</span>'+
     (isSameEvent&&dateMatches&&diagnostic?'<span class="mgp-weather-source" data-mgp-weather-diagnostics>'+esc(diagnostic)+'</span>':'')+
-    '</div>'+weatherHtml+'</div>'+
+    '</div>'+weatherHtml+forecastNow+forecastHtml+'</div>'+
     '<div class="mgp-circuit-panel"><div class="mgp-venue-caption">🏁 Banlayout</div>'+mapHtml+factsHtml+'</div></div>'+circuitDialog;
 }
 const HISTORY_STYLE=`
