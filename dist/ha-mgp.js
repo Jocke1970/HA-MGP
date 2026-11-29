@@ -1075,6 +1075,40 @@
       c:'var(--divider-color,#b4b4b4)';
   };
   const lap=v=>valid(v)&&!/^0+(?:[.:']0+)?$/.test(String(v).trim())?String(v):'—';
+  // Only compare two complete observations in the SAME session.
+  // Never confuse race movement with starting-grid differences.
+  const movementFor=card=>{
+    const snap=card._snapshot;
+    const sessionKey=[card._activeKey||'',snap?.day||'',snap?.category||'',snap?.name||''].join('|');
+    const entries=Array.isArray(snap?.riders)?snap.riders:[];
+    if(!sessionKey||entries.length<2||card._spoiler()){
+      card._racePositionHistory=null;
+      return new Map();
+    }
+    const current=new Map();
+    for(const rider of entries){
+      const id=String(rider?.rider_id??'').trim();
+      const rank=Number(rider?.position);
+      if(!id||!Number.isInteger(rank)||rank<=0||current.has(id))continue;
+      current.set(id,rank);
+    }
+    if(current.size<2)return card._racePositionHistory?.key===sessionKey?
+      card._racePositionHistory.changes:new Map();
+    const fingerprint=[...current].sort((a,b)=>a[0].localeCompare(b[0]))
+      .map(([id,rank])=>id+':'+rank).join(',');
+    const previous=card._racePositionHistory;
+    if(previous?.key===sessionKey&&previous.fingerprint===fingerprint)return previous.changes;
+    const changes=new Map();
+    if(previous?.key===sessionKey){
+      for(const [id,rank] of current){
+        const old=previous.positions.get(id);
+        if(Number.isInteger(old)&&old!==rank)changes.set(id,old-rank);
+      }
+    }
+    card._racePositionHistory={key:sessionKey,fingerprint,positions:current,changes};
+    return changes;
+  };
+
   const style=`
     .nt-live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e10600;margin-right:9px;box-shadow:0 0 0 3px rgba(225,6,0,.13)}
     .nt-table{min-width:1040px!important}
@@ -1099,7 +1133,10 @@
 
     .nt-status-pair{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}
     .nt-status-pair small{font-size:10px;color:var(--secondary-text-color)}
-    .nt-position-up{color:#16803b;font-weight:900}.nt-position-down{color:#dc2626;font-weight:900}
+    .nt-position-up{color:#16803b;font-weight:900}.nt-position-down{color:#d39a00;font-weight:900}
+    .nt-race-pos{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .nt-race-pos-change{font-size:10px;font-weight:900;line-height:1}
+    .nt-race-pos-change.up{color:#16803b}.nt-race-pos-change.down{color:#d39a00}
     .nt-position-zero{color:var(--secondary-text-color);font-weight:750}
     .nt-position-empty{color:var(--secondary-text-color)}
     .nt-session-record strong{color:var(--motogp-fastest-lap-color,var(--error-color,#b71c1c))}
@@ -1323,6 +1360,7 @@
         .replace('<span>Δ FRAMFÖR</span>','<span>FRAMFÖR</span>')
         .replace('<span>Δ LEDARE</span>','<span>LEDARE</span>');
       const fastest=fastestSnapshotLap(this);
+      const positionChanges=movementFor(this);
       let n=0;
       // The rider-lap popup extension can install before this UI extension.
       // It adds safe data-* / accessibility attributes to <div class="nt-row">.
@@ -1333,6 +1371,20 @@
       html=parts.map((row,i)=>{
         if(!i||!riderStart.test(row.slice(0,400)))return row;
         const r=this._snapshot.riders[n++];if(!r)return row;
+        const riderId=String(r.rider_id??'').trim();
+        const movement=positionChanges.get(riderId);
+        if(Number.isInteger(movement)&&movement!==0){
+          const rank=Number(r.position);
+          const upward=movement>0;
+          const marker='<span class="nt-race-pos-change '+(upward?'up':'down')+
+            '" title="'+esc((upward?'Upp ':'Ner ')+Math.abs(movement)+' positioner sedan föregående uppdatering')+
+            '" aria-label="'+esc((upward?'Upp ':'Ner ')+Math.abs(movement)+' positioner')+'">'+
+            (upward?'▲':'▼')+Math.abs(movement)+'</span>';
+          // Scope replacement to the very first position cell in this rider row.
+          const rankCell='<span>'+esc(rank)+'</span>';
+          if(rank>0&&row.includes(rankCell))row=row.replace(rankCell,
+            '<span class="nt-race-pos">'+esc(rank)+marker+'</span>');
+        }
         if(r.nation)row=row.replace('<span class="nt-person-text"><b>',
           '<span class="nt-person-text"><b>'+riderFlag(r.nation));
         const range=lapCellRange(row,r);
