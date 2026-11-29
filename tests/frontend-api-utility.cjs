@@ -49,8 +49,24 @@ const event=(obj)=>({target:{closest:()=>obj}});
  assert.match(card.root.innerHTML,/portugal-results-uuid/);
  assert.match(card.root.innerHTML,/Live · sessions-ID/);
  assert.match(card.root.innerHTML,/Results-sessioner/);
+ // Base card must not re-render native selects on click before change fires.
+ const priorMarkup=card.root.innerHTML;
+ const categorySelect={closest:sel=>
+   sel==='[data-mgp-util-category],[data-mgp-util-session]'?{}:null};
+ card._click({target:categorySelect});
+ assert.equal(card.root.innerHTML,priorMarkup,'clicking class select must not recreate it');
  card.root.listeners.change({target:{matches:sel=>sel==='[data-mgp-util-category]',value:'Moto2'}});
  assert.match(card.root.innerHTML,/q2-results-uuid/);
+ assert.match(card.root.innerHTML,/<option value="Moto2" selected>/,'chosen category remains selected after render');
+ card._click({target:categorySelect});
+ assert.match(card.root.innerHTML,/<option value="Moto2" selected>/,'clicking again retains Moto2');
+ card._hass.states['sensor.motogp_next_race'].attributes.sessions_all.push(
+   {id:'moto3-race-uuid',category:'Moto3',name:'Race',category_id:'moto3-results-uuid'});
+ card.root.listeners.change({target:{matches:sel=>sel==='[data-mgp-util-category]',value:'Moto3'}});
+ assert.match(card.root.innerHTML,/<option value="Moto3" selected>/);
+ assert.match(card.root.innerHTML,/moto3-race-uuid/);
+ card.root.listeners.change({target:{matches:sel=>sel==='[data-mgp-util-category]',value:'Moto2'}});
+ assert.match(card.root.innerHTML,/<option value="Moto2" selected>/);
  card._click(event(button('data-mgp-util-action','classification')));
  await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(calls.length,1);
