@@ -15,6 +15,7 @@ Inofficiell Home Assistant-integration för MotoGP, Moto2 och Moto3. Backend och
 Installera den senaste **publicerade** betan i HACS med förhandsversioner aktiverade. Starta vid behov om Home Assistant och hårdladda webbläsaren för uppdaterad frontend.
 
 - [Aktuella release notes](docs/hacs-beta-release-notes.md)
+- [Roadmap – TimingPass och Race Control](docs/roadmap.md)
 - [HACS-installation och test](docs/hacs-beta-installation.md)
 - [GitHub Releases](https://github.com/Jocke1970/HA-MGP/releases)
 
