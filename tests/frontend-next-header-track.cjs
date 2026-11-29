@@ -269,8 +269,13 @@ const context={customElements:{
   card._render();
   assert.doesNotMatch(card.root.innerHTML,/Sessionsprognos · Open-Meteo/,
     'event hero no longer duplicates per-session forecast list');
-  assert.match(card.root.innerHTML,/Vind \(Open-Meteo\): 2,0 m\/s/,
-    'wind is converted from km/h to m/s in the single weather panel');
+  assert.match(card.root.innerHTML,/Vind \\(modell\\)<\\/small><strong>2,0 m\\/s/,
+    'stale report uses Open-Meteo model current wind in m/s');
+  report.attributes.updated_at=new Date().toISOString();
+  card._render();
+  assert.match(card.root.innerHTML,/Vind \\(Open-Meteo\\): 2,0 m\\/s/,
+    'fresh session weather can include model wind without duplicate station');
+
   delete card.customSchedule;
   delete forecastAttrs.openmeteo_forecast;
   card._scheduleOpen=false;
