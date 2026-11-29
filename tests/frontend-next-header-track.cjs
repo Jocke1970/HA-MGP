@@ -122,6 +122,23 @@ const context={customElements:{
   assert.match(card.root.innerHTML,/Álvaro Carpe/,'Moto3 best race lap');
   assert.match(card.root.innerHTML,/Källa 1/,'history has provenance');
   assert.match(card.root.innerHTML,/Absolut banrekord/,'absolute class record belongs in history');
+  // 2026 Valencia Moto2 pole beats the prior absolute record. Display a
+  // clearly marked 2026 candidate, retaining 2025 as the verified baseline.
+  attrs.start_grids={Moto2:[{position:1,time:"1'31.389",rider:'Senna Agius'}]};
+  card._render();
+  assert.match(card.root.innerHTML,/Senna Agius · 1&#39;31.389/);
+  assert.match(card.root.innerHTML,/Rekordkandidat 2026/);
+  assert.match(card.root.innerHTML,/Tidigare publicerat: Daniel Holgado · 1&#39;31.715/);
+  attrs.start_grids.Moto2=[{position:1,time:"1'32.050",rider:'Slower Rider'}];
+  card._render();
+  assert.doesNotMatch(card.root.innerHTML,/Rekordkandidat 2026/,
+    'a slower pole must not be presented as a new absolute-record candidate');
+  attrs.start_grids.Moto2=[{position:1,time:'invalid',rider:'Invalid'}];
+  card._render();
+  assert.doesNotMatch(card.root.innerHTML,/Rekordkandidat 2026/,
+    'invalid qualifying times must not produce records');
+  delete attrs.start_grids;
+
   // Explicit open/close control must survive ordinary HA re-renders.
   assert.match(card.root.innerHTML,/data-mgp-history-close/);
   assert.match(card.root.innerHTML,/data-mgp-history-open aria-expanded="true"/);
