@@ -193,13 +193,13 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   // final lap must not be awarded 20 points.
   finalTable._snapshot.riders[1].last_lap=19;
   const unfinished=finalTable._timing();
-  assert.match(unfinished,/SECOND[\\s\\S]*?nt-race-points">—/,
+  assert.match(unfinished,/SECOND[\s\S]*?nt-race-points">—/,
     'classified rider without recorded finish gets no points');
   finalTable._snapshot.riders[1].last_lap=20;
   // A lapped rider who *did* complete their own final lap remains eligible.
   finalTable._snapshot.riders[1].num_lap=19;
   finalTable._snapshot.riders[1].last_lap=19;
-  assert.match(finalTable._timing(),/SECOND[\\s\\S]*?nt-race-points">20 p/,
+  assert.match(finalTable._timing(),/SECOND[\s\S]*?nt-race-points">20 p/,
     'lapped finisher gets race points');
   finalTable._snapshot.riders[1].num_lap=20;
   finalTable._snapshot.riders[1].last_lap=20;
