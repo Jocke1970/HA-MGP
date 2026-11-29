@@ -154,6 +154,8 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   movers._snapshot.riders=movers._snapshot.riders.map(r=>({...r,
     position:r.rider_id===101?1:r.rider_id===102?2:3}));
   const moved=movers._timing();
+  assert.match(moved,/nt-race-pos up/, 'position gains color the entire position cell');
+  assert.match(moved,/nt-race-pos down/, 'position losses color the entire position cell');
   assert.match(moved,/nt-race-pos-change up[^>]*>▲2<\/span>/,'moving 3rd to 1st shows green up two');
   assert.match(moved,/nt-race-pos-change down[^>]*>▼1<\/span>/,'moving 1st to 2nd shows yellow down one');
   assert.match(movers._timing(),/nt-race-pos-change up[^>]*>▲2<\/span>/,
