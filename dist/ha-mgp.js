@@ -1267,6 +1267,10 @@
       .np-standing-score strong{font-size:12px}
       .np-standing-score small{font-size:8px}
     }
+    .np-modes{display:flex;flex-wrap:wrap;gap:7px;padding:10px 13px;border-top:1px solid var(--divider-color,#ddd)}
+    .np-modes button{font:inherit;font-size:12px;font-weight:800;border-radius:10px;padding:7px 12px;cursor:pointer;background:transparent;color:inherit;border:1px solid var(--divider-color,#ddd)}
+    .np-modes button[aria-pressed="true"]{background:rgba(3,169,244,.12);border-color:var(--primary-color,#03a9f4)}
+    .np-projection-shift{display:inline-block;font-size:12px;font-weight:900;margin-left:4px}
     .np-empty{padding:13px;color:var(--secondary-text-color);font-size:12px}
     .np-top-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
     .np-hide-row{display:flex;justify-content:flex-end;padding:7px 12px}
@@ -1474,6 +1478,8 @@
       if(standings){this._standingOpen=!this._standingOpen;if(this._standingOpen)this._scheduleOpen=false;this._render();return;}
       const tab=target?.closest?.('[data-motogp-standing]');
       if(tab){this._standingTab=tab.getAttribute('data-motogp-standing');this._render();return;}
+      const mode=target?.closest?.('[data-motogp-standing-mode]');
+      if(mode){this._standingMode=mode.getAttribute('data-motogp-standing-mode');this._render();return;}
       return oldClick.call(this,e);
     };
     const oldSchedule=Overview.prototype._schedule;
@@ -1488,48 +1494,130 @@
       // Never insert a second panel above the separately rendered timing card.
       return formatted;
     };
+    // The official classification is never modified. Projections are rendered only on request.
+    const racePoints=[25,20,16,13,11,10,9,8,7,6,5,4,3,2,1];
+    const sprintPoints=[12,9,7,6,5,4,3,2,1];
+    const numericPoints=v=>valid(v)&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
+    const formatted=n=>String(Math.round(n*100)/100).replace('.',',');
+    function seasonState(card){
+      const season=card._hass?.states?.['sensor.motogp_current_season'];
+      const race=card._hass?.states?.[card._ids?.race];
+      const calendar=race?.attributes?.season_calendar;
+      const year=Number(season?.attributes?.year??season?.state);
+      if(!Number.isInteger(year)||!Array.isArray(calendar)||calendar.length<10)return null;
+      const periods=calendar.map(e=>({
+        start:Date.parse(String(e?.date_start??'').slice(0,10)+'T00:00:00Z'),
+        end:Date.parse(String(e?.date_end??'').slice(0,10)+'T23:59:59Z')
+      })).filter(e=>Number.isFinite(e.start)&&Number.isFinite(e.end)&&e.end>=e.start);
+      if(periods.length!==calendar.length||periods.some(e=>new Date(e.start).getUTCFullYear()!==year))return null;
+      periods.sort((a,b)=>a.start-b.start);
+      const now=Date.now();
+      return {total:periods.length,remaining:periods.filter(e=>e.end>=now).length,
+        finished:now>periods[periods.length-1].end+48*3600000,year};
+    }
+    function liveProjection(card,tab,rows,season){
+      if(!season||season.remaining>Math.ceil(season.total/2))return null;
+      const live=card._live,snap=card._snapshot;
+      if(!live||!snap||live.category!==tab||snap.category!==tab||
+          session(live.name)!==session(snap.name))return null;
+      const name=session(live.name);
+      if(name!=='Race'&&!(name==='Sprint'&&tab==='MotoGP'))return null;
+      const points=name==='Sprint'?sprintPoints:racePoints;
+      if(!Array.isArray(snap.riders)||!snap.riders.length)return null;
+      const liveNumbers=new Map();
+      for(const rider of snap.riders){
+        const number=Number(rider.number),pos=Number(rider.position);
+        if(!Number.isInteger(number)||number<=0||liveNumbers.has(number))return null;
+        if(!Number.isInteger(pos)||pos<=0)continue;
+        // A rider flagged as retired must not receive projected points.
+        const retired=[20,21,22].includes(Number(rider.status_id));
+        liveNumbers.set(number,retired?0:(points[pos-1]??0));
+      }
+      const officialNumbers=new Set();
+      for(const row of rows){
+        const n=Number(row.number);
+        if(!Number.isInteger(n)||n<=0||officialNumbers.has(n))return null;
+        officialNumbers.add(n);
+      }
+      if(![...liveNumbers.keys()].some(n=>officialNumbers.has(n)))return null;
+      const projected=rows.map(r=>({...r,officialPosition:Number(r.position),
+        projectedPoints:numericPoints(r.points)===null?null:
+          numericPoints(r.points)+(liveNumbers.get(Number(r.number))??0),
+        addedPoints:liveNumbers.get(Number(r.number))??0}));
+      if(projected.some(r=>r.projectedPoints===null))return null;
+      projected.sort((a,b)=>b.projectedPoints-a.projectedPoints||a.officialPosition-b.officialPosition);
+      return projected.map((r,i)=>({...r,position:i+1,points:r.projectedPoints}));
+    }
     function standingsHtml(card) {
       if(card._spoiler())return '';
       const tab=['Moto3','Moto2','MotoGP'].includes(card._standingTab)?card._standingTab:'MotoGP';
       const state=card._hass?.states?.['sensor.motogp_rider_standings'];
-      const live=card._live;
-      const buttons=['Moto3','Moto2','MotoGP'].map(c=>`<button type="button" class="np-tab"`+
-        ` data-motogp-standing="${c}" role="tab" aria-label="${c}" aria-selected="${c===tab}">${classMark(c)}</button>`).join('');
-      const head=`<section class="np-card" aria-label="VM-ställning"><div class="np-heading">`+
-        `<span>🏆 VM-ställning</span></div>`+
-        `<div class="np-tabs" role="tablist" aria-label="VM-klass">${buttons}</div>`;
-      // Use only the matching class from its own API category. The legacy
-      // MotoGP key is a fallback for older backend versions, never for Moto2/3.
+      const season=seasonState(card);
+      const mode=['official','live','title'].includes(card._standingMode)?card._standingMode:'official';
+      const buttons=['Moto3','Moto2','MotoGP'].map(c=>'<button type="button" class="np-tab"'+
+        ' data-motogp-standing="'+c+'" role="tab" aria-label="'+c+'" aria-selected="'+(c===tab)+'">'+classMark(c)+'</button>').join('');
+      let head='<section class="np-card" aria-label="VM-ställning"><div class="np-heading">'+
+        '<span>🏆 '+(season?.finished?'Slutlig VM-ställning':'VM-ställning')+'</span></div>'+
+        '<div class="np-tabs" role="tablist" aria-label="VM-klass">'+buttons+'</div>';
       const classes=state?.attributes?.standings_by_category;
       const rows=classes&&Object.prototype.hasOwnProperty.call(classes,tab)?
         classes[tab]:tab==='MotoGP'?state?.attributes?.standings:null;
-      if(!Array.isArray(rows)||!rows.length)return head+`<div class="np-empty">${esc(tab)}: inväntar verifierad klassvis data från backend.</div></section>`;
-      const note='<p class="np-note" style="padding:11px 13px 13px">Senast publicerad VM-ställning · uppdateras separat från livetiming.</p>';
-      const shown=rows;
-      const numericPoints=v=>valid(v)&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
+      if(!Array.isArray(rows)||!rows.length)return head+'<div class="np-empty">'+esc(tab)+': inväntar verifierad klassvis data från backend.</div></section>';
+      const eligible=season&&season.remaining<=Math.ceil(season.total/2)&&!season.finished;
+      const modes=[['official','Officiell'],['live','Live'],['title','Mästerskapskamp']];
+      if(eligible)head+='<div class="np-modes" role="group" aria-label="VM-visning">'+
+        modes.map(([key,label])=>'<button type="button" data-motogp-standing-mode="'+key+
+        '" aria-pressed="'+(mode===key)+'">'+label+'</button>').join('')+'</div>';
+      const active=eligible?mode:'official';
+      const projected=active==='live'?liveProjection(card,tab,rows,season):null;
+      const shown=projected??rows;
+      let note=active==='live'?(projected?
+        'PRELIMINÄR PROGNOS – baserad på liveplacering. Poängen bokförs inte officiellt.':
+        'Ingen säker liveprognos för vald klass just nu; officiell ställning visas.') :
+        'Senast publicerad VM-ställning · uppdateras separat från livetiming.';
+      if(active==='title'){
+        if(!season)note='Kalenderunderlag saknas – kan inte beräkna återstående poäng.';
+        else{
+          const perWeek=tab==='MotoGP'?37:25;
+          const max=season.remaining*perWeek;
+          note='🏁 '+season.remaining+' GP-helger återstår · upp till '+max+
+            ' poäng kvar (teoretiskt övre tak'+(tab==='MotoGP'?', förutsätter sprint varje helg':'')+
+            '). Förare som inte kan nå ledaren ens med detta tak är matematiskt utslagna.';
+        }
+      }
       const leader=Math.max(0,...shown.map(r=>numericPoints(r.points)??0));
-      const formatted=n=>String(Math.round(n*100)/100).replace('.',',');
+      const officialLead=Math.max(0,...rows.map(r=>numericPoints(r.points)??0));
+      const cap=season?season.remaining*(tab==='MotoGP'?37:25):null;
       const leaderboard=shown.map(r=>{
         const rank=Number(r.position);
         const podium=Number.isInteger(rank)&&rank>=1&&rank<=3?' top-'+rank:'';
+        const trophy=active==='official'&&season?.finished&&rank>=1&&rank<=3?
+          ['🏆','🥈','🥉'][rank-1]+' ':'';
         const accent=teamColor(r.team_color);
         const score=numericPoints(r.points);
         const proportion=leader>0&&score!==null?Math.max(0,Math.min(100,score/leader*100)):0;
         const gap=leader>0&&score!==null?Math.max(0,Math.round((leader-score)*100)/100):null;
-        const gapText=gap===null?'':gap===0?'LEDARE':'−'+formatted(gap)+' p';
+        let gapText=gap===null?'':gap===0?'LEDARE':'−'+formatted(gap)+' p';
+        if(active==='official'&&season?.finished&&rank===1)gapText='VÄRLDSMÄSTARE';
+        if(projected)gapText='Prognos: '+(r.addedPoints>0?'+':'')+formatted(r.addedPoints)+' p';
+        if(active==='title'&&cap!==null&&score!==null)
+          gapText=score+cap<officialLead?'UTSLAGEN':'Max '+formatted(score+cap)+' p';
         const bar=leader>0&&score!==null?
-          `<div class="np-standing-track" role="img" aria-label="Poäng relativt ledaren: ${esc(formatted(proportion))} procent">`+
-          `<span class="np-standing-fill" style="width:${proportion.toFixed(1)}%;background:${accent}"></span></div>`:'';
-        return `<tr><td><span class="np-standing-rank${podium}">${esc(r.position??'—')}</span></td>`+
-          `<td class="np-standing-num"><span class="np-standing-number">${r.number===null||r.number===undefined||r.number===''?'—':'#'+esc(r.number)}</span></td>`+
-          `<td><div class="np-standing-person"><span class="np-standing-color" style="background:${accent}"></span>`+
-          `<span class="np-standing-driver"><strong>${riderFlag(r.nation)}${esc(r.rider||'—')}</strong><small>${esc(r.team||'Team saknas')}</small></span></div></td>`+
-          `<td class="np-standing-visual">${bar}</td>`+
-          `<td class="np-standing-points"><div class="np-standing-score"><strong>${esc(r.points??'—')}</strong><small>${esc(gapText)}</small></div></td></tr>`;
+          '<div class="np-standing-track" role="img" aria-label="Poäng relativt ledaren: '+esc(formatted(proportion))+' procent">'+
+          '<span class="np-standing-fill" style="width:'+proportion.toFixed(1)+'%;background:'+accent+'"></span></div>':'';
+        const officialRank=projected?Number(r.officialPosition):null;
+        const change=Number.isInteger(officialRank)&&officialRank!==rank?
+          ' <small class="np-projection-shift">'+(officialRank>rank?'▲':'▼')+Math.abs(officialRank-rank)+'</small>':'';
+        return '<tr><td><span class="np-standing-rank'+podium+'">'+trophy+esc(r.position??'—')+'</span>'+change+'</td>'+
+          '<td class="np-standing-num"><span class="np-standing-number">'+(r.number===null||r.number===undefined||r.number===''?'—':'#'+esc(r.number))+'</span></td>'+
+          '<td><div class="np-standing-person"><span class="np-standing-color" style="background:'+accent+'"></span>'+
+          '<span class="np-standing-driver"><strong>'+riderFlag(r.nation)+esc(r.rider||'—')+'</strong><small>'+esc(r.team||'Team saknas')+'</small></span></div></td>'+
+          '<td class="np-standing-visual">'+bar+'</td>'+
+          '<td class="np-standing-points"><div class="np-standing-score"><strong>'+esc(formatted(score??0))+'</strong><small>'+esc(gapText)+'</small></div></td></tr>';
       }).join('');
       return head+'<table class="np-standings"><thead><tr><th>Pos</th><th class="np-standing-num">Nr</th>'+
         '<th>Förare / team</th><th class="np-standing-visual">Relativ poäng</th><th class="np-standing-points">Poäng</th></tr></thead><tbody>'+
-        leaderboard+'</tbody></table>'+note+'</section>';
+        leaderboard+'</tbody></table><p class="np-note" style="padding:11px 13px 13px">'+esc(note)+'</p></section>';
     }
     const oldRender=Overview.prototype._render;
     Overview.prototype._render=function() {
