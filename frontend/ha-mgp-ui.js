@@ -131,6 +131,8 @@
     const isRace=/^race$/i.test(String(name||''));
     const isSprint=category==='MotoGP'&&/^sprint$/i.test(String(name||''));
     if(!isRace&&!isSprint)return null;
+    // MotoGP live id 1 is classifiable on the final result; id 20 is retired.
+    // Never use the numeric id before the session has completed.
     const classified=String(r?.status_id??'')==='1'||
       /^(CL|CLASSIFIED|FINISHED)$/i.test(String(r?.status_name||'').trim());
     if(!classified)return null;
@@ -138,7 +140,7 @@
   };
   const finalClassification=card=>{
     const snap=card._snapshot,st=card._hass?.states?.[card._ids?.status];
-    if(!snap||card._live||! /^(race|sprint)$/i.test(String(snap.name||'')))return false;
+    if(!snap||card._live||!/^(race|sprint)$/i.test(String(snap.name||'')))return false;
     const session=card._hass?.states?.[card._ids?.session];
     const stCat=cat(st?.attributes?.category||session?.attributes?.category);
     const stName=String(session?.state||'').trim();
@@ -460,7 +462,7 @@
           if(rank===1)row=row.replace('<span>LEDARE</span>','<span>VINNARE</span>');
         }
         const riderId=String(r.rider_id??'').trim();
-        const movement=positionChanges.get(riderId);
+        const movement=raceFinished?null:positionChanges.get(riderId);
         if(Number.isInteger(movement)&&movement!==0){
           const rank=Number(r.position);
           const upward=movement>0;
