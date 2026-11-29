@@ -173,11 +173,11 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   finalTable._live=null;
   finalTable._snapshot={day:finalTable._today,category:'Moto3',name:'Race',
     riders:[
-      {rider_id:101,position:1,number:51,surname:'WINNER',num_lap:20,status_id:'1',status_name:'CL'},
-      {rider_id:102,position:2,number:28,surname:'SECOND',num_lap:20,status_id:'1',status_name:'CL'},
-      {rider_id:103,position:3,number:83,surname:'THIRD',num_lap:20,status_id:'1',status_name:'CL'},
-      {rider_id:104,position:4,number:94,surname:'RETIRED',num_lap:3,status_id:'20',status_name:'NC'},
-      {rider_id:105,position:16,number:1,surname:'SIXTEENTH',num_lap:20,status_id:'1',status_name:'CL'}
+      {rider_id:101,position:1,number:51,surname:'WINNER',num_lap:20,last_lap:20,status_id:'1',status_name:'CL'},
+      {rider_id:102,position:2,number:28,surname:'SECOND',num_lap:20,last_lap:20,status_id:'1',status_name:'CL'},
+      {rider_id:103,position:3,number:83,surname:'THIRD',num_lap:20,last_lap:20,status_id:'1',status_name:'CL'},
+      {rider_id:104,position:4,number:94,surname:'RETIRED',num_lap:3,last_lap:2,status_id:'20',status_name:'NC'},
+      {rider_id:105,position:16,number:1,surname:'SIXTEENTH',num_lap:20,last_lap:20,status_id:'1',status_name:'CL'}
     ]};
   const raceFinish=finalTable._timing();
   assert.match(raceFinish,/VINNARE/);
@@ -189,6 +189,21 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   assert.match(raceFinish,/16 p/);
   assert.match(raceFinish,/0 p/,'classified P16 gets no points');
   assert.match(raceFinish,/RETIRED[\s\S]*?nt-race-points">—/,'retired rider does not get points');
+  // An apparently classified P2 who has only entered, not completed, the
+  // final lap must not be awarded 20 points.
+  finalTable._snapshot.riders[1].last_lap=19;
+  const unfinished=finalTable._timing();
+  assert.match(unfinished,/SECOND[\\s\\S]*?nt-race-points">—/,
+    'classified rider without recorded finish gets no points');
+  finalTable._snapshot.riders[1].last_lap=20;
+  // A lapped rider who *did* complete their own final lap remains eligible.
+  finalTable._snapshot.riders[1].num_lap=19;
+  finalTable._snapshot.riders[1].last_lap=19;
+  assert.match(finalTable._timing(),/SECOND[\\s\\S]*?nt-race-points">20 p/,
+    'lapped finisher gets race points');
+  finalTable._snapshot.riders[1].num_lap=20;
+  finalTable._snapshot.riders[1].last_lap=20;
+
   finalTable._snapshot.category='MotoGP';
   finalTable._snapshot.name='Sprint';
   finalTable._hass.states.status.attributes.category='MotoGP';
