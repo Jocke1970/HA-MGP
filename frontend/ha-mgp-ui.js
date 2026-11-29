@@ -572,11 +572,13 @@
       if(name!=='Race'&&!(name==='Sprint'&&tab==='MotoGP'))return null;
       const points=name==='Sprint'?sprintPoints:racePoints;
       if(!Array.isArray(snap.riders)||!snap.riders.length)return null;
-      const liveNumbers=new Map();
+      const liveNumbers=new Map(),observedPositions=new Set();
       for(const rider of snap.riders){
         const number=Number(rider.number),pos=Number(rider.position);
         if(!Number.isInteger(number)||number<=0||liveNumbers.has(number))return null;
         if(!Number.isInteger(pos)||pos<=0)continue;
+        if(observedPositions.has(pos))return null;
+        observedPositions.add(pos);
         // A rider flagged as retired must not receive projected points.
         const retired=[20,21,22].includes(Number(rider.status_id));
         liveNumbers.set(number,retired?0:(points[pos-1]??0));
@@ -649,7 +651,7 @@
         if(active==='official'&&season?.finished&&rank===1)gapText='VÄRLDSMÄSTARE';
         if(projected)gapText='Prognos: '+(r.addedPoints>0?'+':'')+formatted(r.addedPoints)+' p';
         if(active==='title'&&cap!==null&&score!==null)
-          gapText=score+cap<officialLead?'UTSLAGEN':'Max '+formatted(score+cap)+' p';
+          gapText=score+cap<officialLead?'UTSLAGEN':'TEORETISKT MÖJLIG · max '+formatted(score+cap)+' p';
         const bar=leader>0&&score!==null?
           '<div class="np-standing-track" role="img" aria-label="Poäng relativt ledaren: '+esc(formatted(proportion))+' procent">'+
           '<span class="np-standing-fill" style="width:'+proportion.toFixed(1)+'%;background:'+accent+'"></span></div>':'';
