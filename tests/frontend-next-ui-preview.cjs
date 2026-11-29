@@ -164,6 +164,48 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   movers.hidden=true;
   assert.equal(movers._timing(),'HIDDEN','spoiler remains strict');
   movers.hidden=false;
+  // Finished Race/Sprint tables: use finish classification, not live position.
+  const finalTable=new Timing();
+  finalTable._ids={...finalTable._ids,status:'status',session:'session',race:'race'};
+  finalTable._hass.states={race,status:{state:'Finished',
+    attributes:{category:'Moto3',session_shortname:'RAC',session_status_id:'F'}},
+    session:{state:'RAC',attributes:{category:'Moto3'}}};
+  finalTable._live=null;
+  finalTable._snapshot={day:finalTable._today,category:'Moto3',name:'Race',
+    riders:[
+      {rider_id:101,position:1,number:51,surname:'WINNER',num_lap:20,status_id:'1',status_name:'CL'},
+      {rider_id:102,position:2,number:28,surname:'SECOND',num_lap:20,status_id:'1',status_name:'CL'},
+      {rider_id:103,position:3,number:83,surname:'THIRD',num_lap:20,status_id:'1',status_name:'CL'},
+      {rider_id:104,position:4,number:94,surname:'RETIRED',num_lap:3,status_id:'20',status_name:'NC'},
+      {rider_id:105,position:16,number:1,surname:'SIXTEENTH',num_lap:20,status_id:'1',status_name:'CL'}
+    ]};
+  const raceFinish=finalTable._timing();
+  assert.match(raceFinish,/VINNARE/);
+  assert.match(raceFinish,/🥇/);
+  assert.match(raceFinish,/🥈/);
+  assert.match(raceFinish,/🥉/);
+  assert.match(raceFinish,/25 p/);
+  assert.match(raceFinish,/20 p/);
+  assert.match(raceFinish,/16 p/);
+  assert.match(raceFinish,/0 p/,'classified P16 gets no points');
+  assert.match(raceFinish,/RETIRED[\\s\\S]*?nt-race-points">—/,'retired rider does not get points');
+  finalTable._snapshot.category='MotoGP';
+  finalTable._snapshot.name='Sprint';
+  finalTable._hass.states.status.attributes.category='MotoGP';
+  finalTable._hass.states.status.attributes.session_shortname='SPR';
+  finalTable._hass.states.session.state='SPR';
+  const sprintFinish=finalTable._timing();
+  assert.match(sprintFinish,/12 p/);
+  assert.match(sprintFinish,/9 p/);
+  assert.match(sprintFinish,/7 p/);
+  assert.doesNotMatch(sprintFinish,/25 p/,'Sprint never awards Grand Prix points');
+  finalTable._hass.states.status.state='In Progress';
+  finalTable._hass.states.status.attributes.session_status_id='S';
+  finalTable._snapshot.name='Race';
+  finalTable._hass.states.status.attributes.session_shortname='RAC';
+  finalTable._hass.states.session.state='RAC';
+  assert.doesNotMatch(finalTable._timing(),/🥇|25 p|VINNARE/,
+    'live standings must not award final points');
   timing._snapshot.riders=[];
   assert.match(timing._timing(),/mgp-timing-records/,'chips remain when rider rows are collapsed or absent');
   timing._snapshot.riders=[r];
