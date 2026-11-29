@@ -54,8 +54,8 @@ jobs:
         run: python3 scripts/verify_beta_lineage.py
       - name: Verify pinned b53 HACS UI bytes
         run: |
-          test "$(git hash-object custom_components/motogp_sensor/www/ha-mgp.js)" = 5afa3271dbf45191e118379d0d9b0fe0f7268d36
-          test "$(git hash-object custom_components/motogp_sensor/www/ha-motogp-next.js)" = 5afa3271dbf45191e118379d0d9b0fe0f7268d36
+          test "$(git hash-object custom_components/motogp_sensor/www/ha-mgp.js)" = 5fe4b9fad18f93e9234db1dcc3b81efc644a0867
+          test "$(git hash-object custom_components/motogp_sensor/www/ha-motogp-next.js)" = 5fe4b9fad18f93e9234db1dcc3b81efc644a0867
           python3 -m unittest discover -s tests -p 'test_weekend_preparation.py' -v
           python3 tests/test_circuit_facts_preview.py
           node tests/frontend-next-weekend-status.cjs
@@ -175,7 +175,7 @@ jobs:
           manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
           assert manifest['domain'] == 'motogp_sensor'
           assert manifest['name'] == 'HA-MGP'
-          assert manifest['version'] == '2026.11.0b53'
+          assert manifest['version'] == '2026.11.0b54'
           assert all((root / 'translations' / (lang + '.json')).is_file() for lang in ('en','sv','es','it','fr'))
           assert manifest.get('codeowners') == ['@Jocke1970']
           assert {'http', 'frontend'}.issubset(manifest['dependencies'])
@@ -195,7 +195,7 @@ jobs:
           assert hacs.get('name')
           assert not hacs.get('content_in_root')
           assert not hacs.get('zip_release')
-          print('Verified HA-MGP beta: 2026.11.0b53 with Open-Meteo Valencia pilot')
+          print('Verified HA-MGP beta: 2026.11.0b54 with live POS movement indicators')
           PY
       - name: Publish tagged GitHub prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
@@ -203,13 +203,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=2026.11.0b53
+          TAG=2026.11.0b54
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists; leaving the immutable prerelease untouched."
             gh release view "$TAG" --json tagName,isPrerelease,url,targetCommitish
             exit 0
           fi
           gh release create "$TAG" --target "$(git rev-parse HEAD)" --prerelease \
-            --title 'HA-MGP 2026.11.0b53 — Open-Meteo Valencia forecast pilot' \
+            --title 'HA-MGP 2026.11.0b54 — live POS movement indicators' \
             --notes-file docs/hacs-beta-release-notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url,targetCommitish
