@@ -1,4 +1,4 @@
-/* MotoGP Next SINGLE Lovelace resource | build next-one-20261129-08 | read only. */
+/* MotoGP Next SINGLE Lovelace resource | build next-one-20261129-09 | read only. */
 /* MotoGP Next: isolated frontend for motogp-test. No HA writes or service calls. */
 (() => {
   'use strict';
@@ -334,9 +334,9 @@
       this._track(now,race);
       const event=valid(race?.state)?race.state:'Inget evenemang tillgängligt';
       const meta=[a.circuit,a.country,a.date_start&&a.date_end?dateRange(a.date_start,a.date_end):''].filter(valid);
-      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.103</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
+      this.shadowRoot.getElementById('app').innerHTML=`<div class="root"><section class="panel header"><div class="eyebrow">🏁 HA-MGP · 0.3.0-dev.104</div><h2>${esc(event)}</h2><div class="sub">${meta.map(esc).join(' · ')||'Väntar på evenemangsdata'}</div></section>`+
         this._schedule(race,now)+`<div class="root">${this._weather()}${this._timing()}</div>`+
-        `<div class="foot">HA-MGP UI · 0.3.0-dev.103 · UI-preview</div></div>`;
+        `<div class="foot">HA-MGP UI · 0.3.0-dev.104 · UI-preview</div></div>`;
     }
     getCardSize(){return 8;}
     getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
@@ -2384,7 +2384,7 @@ function venue(card){
   const age=Number.isFinite(observedAt)&&observedAt<=Date.now()+300000?
     Math.max(0,(Date.now()-observedAt)/1000):
     Number.isFinite(reportedAge)&&reportedAge>=0?reportedAge:Infinity;
-  const ageLabel=Number.isFinite(age)?' · Ändrat för '+Math.floor(age/60)+' min sedan':'';
+  const ageLabel=weather.updated_at&&Number.isFinite(age)?' · Ändrat för '+Math.floor(age/60)+' min sedan':'';
   const stale=age>10*60;
   const liveWeather=weather.live_weather_verified===true;
   // A Results session report cannot be called current weather, even if fetched
@@ -2393,7 +2393,8 @@ function venue(card){
   const diagnostic=[fetchLabel,
     checked?'Kontrollerat '+checked:'',
     lastSuccess?'Senast data '+lastSuccess:'',
-    weather.updated_at?'Observerad ändring '+shortTime(weather.updated_at)+ageLabel:'',
+    weather.updated_at?'Observerad ändring '+shortTime(weather.updated_at)+ageLabel:
+      weather.first_seen_at?'Först hämtad '+shortTime(weather.first_seen_at)+' · ändring ej verifierad':'',
     Number.isInteger(weather.poll_count)?'Kontroller '+weather.poll_count:'',
     Number.isInteger(weather.change_count)?'Ändringar '+weather.change_count:''
   ].filter(Boolean).join(' · ');
@@ -2463,7 +2464,9 @@ function venue(card){
     !dateMatches?
     '<div class="mgp-weather-empty">Inget banväder för den kommande tävlingshelgen ännu</div>':
     historicOnly?
-    '<div class="mgp-weather-empty">Ingen aktuell banvädermätning · senaste sessionsrapport är minst '+esc(Math.floor(age/60))+' min gammal (observerad ändring, inte mättid)</div>':
+    '<div class="mgp-weather-empty">'+(Number.isFinite(age)?
+      'Ingen aktuell banvädermätning · senaste observerade förändring är minst '+esc(Math.floor(age/60))+' min gammal (inte mättid)':
+      'Sessionsrapport hämtad, men tidpunkt för vädermätning och senaste förändring är okänd')+'</div>':
     validValues.length||description?
     '<div class="mgp-weather-metrics">'+values.map(([label,value])=>
       '<div class="mgp-weather-cell"><small>'+esc(label)+'</small><strong>'+
