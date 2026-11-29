@@ -125,7 +125,7 @@ jobs:
           assert '"es":{' in source
           assert "calendar-20261114-01" in source
           assert "mgp-season" in source
-          assert 'HA-MGP UI · 0.3.0-dev.103' in source
+          assert 'HA-MGP UI · 0.3.0-dev.104' in source
           assert source == Path('custom_components/motogp_sensor/www/ha-motogp-next.js').read_text(encoding='utf-8')
           assert "mgp-ui-footer" in source
           assert "data-mgp-schedule-jump" in source
@@ -175,7 +175,7 @@ jobs:
           manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
           assert manifest['domain'] == 'motogp_sensor'
           assert manifest['name'] == 'HA-MGP'
-          assert manifest['version'] == '2026.11.0b60'
+          assert manifest['version'] == '2026.11.0b61'
           assert all((root / 'translations' / (lang + '.json')).is_file() for lang in ('en','sv','es','it','fr'))
           assert manifest.get('codeowners') == ['@Jocke1970']
           assert {'http', 'frontend'}.issubset(manifest['dependencies'])
@@ -195,7 +195,7 @@ jobs:
           assert hacs.get('name')
           assert not hacs.get('content_in_root')
           assert not hacs.get('zip_release')
-          print('Verified HA-MGP beta: 2026.11.0b60 with season podium and guarded championship projections')
+          print('Verified HA-MGP beta: 2026.11.0b61 with correct weather observation timestamps')
           PY
       - name: Publish tagged GitHub prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
@@ -203,13 +203,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG=2026.11.0b60
+          TAG=2026.11.0b61
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists; leaving the immutable prerelease untouched."
             gh release view "$TAG" --json tagName,isPrerelease,url,targetCommitish
             exit 0
           fi
           gh release create "$TAG" --target "$(git rev-parse HEAD)" --prerelease \
-            --title 'HA-MGP 2026.11.0b60 — season podium and guarded championship projections' \
+            --title 'HA-MGP 2026.11.0b61 — correct weather observation timestamps' \
             --notes-file docs/hacs-beta-release-notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url,targetCommitish
