@@ -1095,7 +1095,8 @@
     if(!snap||card._live||!/^(race|sprint)$/i.test(String(snap.name||'')))return false;
     const session=card._hass?.states?.[card._ids?.session];
     const stCat=cat(st?.attributes?.category||session?.attributes?.category);
-    const stName=String(session?.state||'').trim();
+    const rawName=String(st?.attributes?.session_shortname||session?.state||'').trim().toUpperCase();
+    const stName=({RAC:'Race',SPR:'Sprint'})[rawName]||rawName;
     const matching=stCat===snap.category&&stName.toLowerCase()===String(snap.name).toLowerCase();
     const complete=String(st?.attributes?.session_status_id||'').toUpperCase()==='F'||
       String(st?.state||'').toLowerCase()==='finished';
