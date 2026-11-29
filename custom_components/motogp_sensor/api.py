@@ -67,6 +67,25 @@ class MotogpApiClient:
         except aiohttp.ClientError as err:
             raise MotogpApiError(f"Request to {url} failed: {err}") from err
 
+    async def async_get_openmeteo(self, parameters: dict[str, Any]) -> dict[str, Any]:
+        """Fetch public non-commercial Open-Meteo forecast with existing session."""
+        try:
+            async with self._session.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params=parameters,
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+            ) as response:
+                if response.status != 200:
+                    raise MotogpApiError(
+                        f"Open-Meteo forecast returned HTTP {response.status}"
+                    )
+                result = await response.json(content_type=None)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise MotogpApiError("Open-Meteo forecast request failed") from err
+        if not isinstance(result, dict) or result.get("error"):
+            raise MotogpApiError("Invalid Open-Meteo forecast response")
+        return result
+
     async def async_get_seasons(self) -> list[dict[str, Any]]:
         """Return the list of seasons (current first)."""
         data = await self._request(PULSELIVE_SEASONS_URL)
