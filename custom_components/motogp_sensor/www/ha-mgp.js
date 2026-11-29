@@ -4062,6 +4062,10 @@ function install(){
    return result;
  };
  Card.prototype._click=function(e){
+   // The base card re-renders on *every* click, even when no button was hit.
+   // Native <select> must survive until its change event commits the choice.
+   // Otherwise the menu is replaced on mousedown/click and snaps to MotoGP.
+   if(e?.target?.closest?.('[data-mgp-util-category],[data-mgp-util-session]'))return;
    const btn=e?.target?.closest?.('[data-mgp-util-toggle],[data-mgp-util-action],[data-mgp-util-copy]');
    if(!btn)return oldClick.call(this,e);
    if(btn.hasAttribute('data-mgp-util-toggle')){
