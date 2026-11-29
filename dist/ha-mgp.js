@@ -1613,7 +1613,7 @@
           '<td><div class="np-standing-person"><span class="np-standing-color" style="background:'+accent+'"></span>'+
           '<span class="np-standing-driver"><strong>'+riderFlag(r.nation)+esc(r.rider||'—')+'</strong><small>'+esc(r.team||'Team saknas')+'</small></span></div></td>'+
           '<td class="np-standing-visual">'+bar+'</td>'+
-          '<td class="np-standing-points"><div class="np-standing-score"><strong>'+esc(formatted(score??0))+'</strong><small>'+esc(gapText)+'</small></div></td></tr>';
+          '<td class="np-standing-points"><div class="np-standing-score"><strong>'+esc(score===null?'—':formatted(score))+'</strong><small>'+esc(gapText)+'</small></div></td></tr>';
       }).join('');
       return head+'<table class="np-standings"><thead><tr><th>Pos</th><th class="np-standing-num">Nr</th>'+
         '<th>Förare / team</th><th class="np-standing-visual">Relativ poäng</th><th class="np-standing-points">Poäng</th></tr></thead><tbody>'+
