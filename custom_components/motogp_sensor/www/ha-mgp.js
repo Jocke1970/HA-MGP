@@ -2040,13 +2040,45 @@ function historicalHtml(card){
     const valid=Array.isArray(rows)?rows.filter(r=>
       ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME']
       .includes(String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&
-      /^(?:\\d{1,2}[:'])?\\d{1,2}\\.\\d{3}$/.test(String(r?.time||''))):[];
+      /^(?:\d{1,2}[:'])?\d{1,2}\.\d{3}$/.test(String(r?.time||''))):[];
     return valid.length===1?esc(String(valid[0].rider||'—'))+' · '+esc(String(valid[0].time)):
       record(fallback);
   };
+  // A verified current-year qualifying-grid P1 time can be faster than the
+  // previously published absolute lap record. Never silently keep presenting
+  // the old time as the standing best, or declare the candidate "official".
+  const lapSeconds=value=>{
+    const normalized=String(value||'').trim().replace(/:/g,"'");
+    const match=/^(?:(\d{1,2})')?(\d{1,2})\.(\d{3})$/.exec(normalized);
+    return match?Number(match[1]||0)*60+Number(match[2])+Number(match[3])/1000:null;
+  };
+  const currentPole=klass=>{
+    const grid=attrs.start_grids?.[klass];
+    if(!Array.isArray(grid))return null;
+    const leaders=grid.filter(r=>Number(r?.position)===1);
+    if(leaders.length!==1)return null;
+    const row=leaders[0],seconds=lapSeconds(row.time);
+    return seconds!==null&&String(row.rider||'').trim()?
+      {rider:String(row.rider).trim(),time:String(row.time).trim(),seconds}:null;
+  };
+  const recordCell=(klass,fallback)=>{
+    const previous=absolute(klass,fallback);
+    // Compare against a parseable, verified baseline only. If the official
+    // API record differs from the 2025 fallback, use the actual official time.
+    const officialRows=Array.isArray(official[klass])?official[klass]:[];
+    const officialLap=officialRows.filter(r=>
+      ['RECORDLAP','LAPRECORD','ALLTIMELAPRECORD','ALLTIMERECORD','CIRCUITRECORD','ALLTIME']
+      .includes(String(r?.type||'').toUpperCase().replace(/[^A-Z0-9]/g,''))&&lapSeconds(r?.time)!==null);
+    const baseline=officialLap.length===1?officialLap[0].time:fallback?.[1];
+    const priorSeconds=lapSeconds(baseline),pole=currentPole(klass);
+    if(priorSeconds===null||!pole||pole.seconds>=priorSeconds-0.0005)return previous;
+    return '<span class="mgp-history-candidate">'+esc(pole.rider)+' · '+esc(pole.time)+
+      ' <strong>★ Rekordkandidat '+esc(year)+'</strong></span>'+
+      '<small class="mgp-history-prior">Tidigare publicerat: '+previous+'</small>';
+  };
   const rows=['MotoGP','Moto2','Moto3'].map(klass=>{
     const row=entry.classes[klass]||{};
-    return '<tr><th scope="row">'+esc(klass)+'</th><td>'+absolute(klass,row.qualifying)+
+    return '<tr><th scope="row">'+esc(klass)+'</th><td>'+recordCell(klass,row.qualifying)+
       '</td><td>'+record(row.race)+'</td><td>'+record(row.pole)+
       '</td><td>'+esc(row.winner||'—')+'</td></tr>';
   }).join('');
@@ -2396,7 +2428,7 @@ const HISTORY_STYLE=`
   .mgp-history table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.5}
   .mgp-history th,.mgp-history td{text-align:left;padding:7px 9px;vertical-align:top;min-width:100px;border-bottom:1px solid var(--divider-color,rgba(127,127,127,.18))}
   .mgp-history thead th{color:var(--secondary-text-color)}
-  .mgp-history-note{font-size:10px;line-height:1.5;color:var(--secondary-text-color);margin-top:8px}
+  .mgp-history-candidate strong{display:inline-block;font-size:10px;color:var(--success-color,#16803b);white-space:nowrap}\\n  .mgp-history-prior{display:block;color:var(--secondary-text-color);font-size:10px;margin-top:3px}\\n  .mgp-history-note{font-size:10px;line-height:1.5;color:var(--secondary-text-color);margin-top:8px}
   .mgp-history-note a{color:var(--primary-color,#039be5)}
 `;
 const SCHEDULE_DIALOG_STYLE=`
