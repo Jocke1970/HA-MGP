@@ -356,6 +356,11 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
     'active race projection is explicitly preliminary');
   assert.match(overview.view.innerHTML,/Prognos: \+25 p/,
     'race P1 adds 25 projected points to standing rider number');
+  overview._snapshot.day='2026-09-19';
+  overview._render();
+  assert.match(overview.view.innerHTML,/Ingen säker liveprognos/,
+    'stale snapshot must never produce projected points');
+  overview._snapshot.day='2026-09-20';
   overview._standingMode='title';
   overview._render();
   assert.match(overview.view.innerHTML,/4 GP-helger återstår/,
@@ -371,7 +376,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
   overview._live=null;
   overview._standingMode='official';
   overview._render();
-  assert.match(overview.view.innerHTML,/🏆1/,
+  assert.match(overview.view.innerHTML,/🏆 1/,
     'final official standings award trophy only after the season');
   assert.match(overview.view.innerHTML,/VÄRLDSMÄSTARE/,
     'season winner is labelled world champion');
