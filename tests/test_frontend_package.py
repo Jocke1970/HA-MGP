@@ -69,7 +69,7 @@ def check_bundle_integrity() -> None:
     assert "__MGP_APPROVED_BRAND_DATA_URI__" not in next_js
     assert "Flagga: " in next_js
     assert "ui-preview-20261121-01" in next_js
-    assert "history-20261107-01" in next_js
+    assert "history-20261129-v1-01" in next_js
     assert "motogp_sensor/session_history" in next_js
     assert "data-motogp-history-session" in next_js
     assert "Sorterat efter snabbaste observerade varv" in next_js
