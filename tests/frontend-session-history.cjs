@@ -40,7 +40,7 @@ const click=(card,id)=>card._click({target:{closest:selector=>selector==='[data-
 (async()=>{
   vm.runInNewContext(code,ctx);
   for(let i=0;i<4;i++)await Promise.resolve();
-  assert.equal(Overview.prototype._motogpSessionHistory,'history-20261107-01');
+  assert.equal(Overview.prototype._motogpSessionHistory,'history-20261129-v1-01');
   const c=new Overview();c._render();
   const visible=c.view.innerHTML;
   assert.equal((visible.match(/data-motogp-history-session=/g)||[]).length,2);
@@ -56,9 +56,9 @@ const click=(card,id)=>card._click({target:{closest:selector=>selector==='[data-
   assert.equal(latestRequest.session_id,'sprint-2026');
   assert.match(c.view.innerHTML,/Läser sparade varvtider/);
   pending({available:true,category:'MotoGP',session_id:'sprint-2026',observed_laps:12,partial:true,riders:[
-    {number:'72',name:'BEZZECCHI',lap_count:5,last_lap:5,last_time:"1'54.900",
+    {rider_id:'72',number:'72',name:'BEZZECCHI',laps:[{lap:1,time:"1'55.000",pb:true,fastest_observed:false},{lap:2,time:"1'54.280",pb:true,fastest_observed:true}],lap_count:5,last_lap:5,last_time:"1'54.900",
       best_lap:2,best_time:"1'54.280",partial:false},
-    {number:'93',name:'<script>x</script>',lap_count:7,last_lap:8,last_time:"1'56.900",
+    {rider_id:'93',number:'93',name:'<script>x</script>',laps:[{lap:1,time:"1'53.520",pb:true,fastest_observed:true}],lap_count:7,last_lap:8,last_time:"1'56.900",
       best_lap:4,best_time:"1'53.520",partial:true}
   ]});
   for(let i=0;i<5;i++)await Promise.resolve();
@@ -67,6 +67,17 @@ const click=(card,id)=>card._click({target:{closest:selector=>selector==='[data-
   assert.match(c.view.innerHTML,/12 observerade varv/);
   assert.match(c.view.innerHTML,/Ofullständiga varv/);
   assert.doesNotMatch(c.view.innerHTML,/<script>x/,'archive names escaped');
+  assert.match(c.view.innerHTML,/data-motogp-history-rider="72"/);
+  c._motogpHistoryRider('72');
+  assert.match(c.view.innerHTML,/data-motogp-history-back/);
+  assert.match(c.view.innerHTML,/1&#39;54.280/);
+  assert.match(c.view.innerHTML,/SNABBASTE/);
+  assert.match(c.view.innerHTML,/PB visar nytt personbästa/);
+  c._motogpHistoryBack();
+  assert.match(c.view.innerHTML,/data-motogp-history-rider="93"/);
+  c._motogpHistoryRider('93');
+  assert.doesNotMatch(c.view.innerHTML,/<script>x/);
+  c._motogpHistoryBack();
   c._motogpHistoryClose();
   assert.doesNotMatch(c.view.innerHTML,/nh-overlay/);
   c.hidden=true;c._render();
