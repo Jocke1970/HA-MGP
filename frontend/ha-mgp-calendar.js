@@ -180,11 +180,13 @@
     const backendYear=Number(states['sensor.motogp_current_season']?.state);
     const selectedYear=selectedSeason(card,now,backendYear);
     const years=yearsFor(now,backendYear);
-    // Prefer real Pulselive events for the current backend season only.
-    // The provisional 2027 list is used only before Pulselive reaches 2027.
-    const raw=selectedYear===2027&&backendYear!==2027?
-      PUBLISHED_2027:selectedYear===backendYear&&Array.isArray(liveCalendar)?
-        liveCalendar:[];
+    // The published 2027 schedule remains available even if Pulselive
+    // switches its current season to 2027 before publishing event entries.
+    // Only verified Pulselive event IDs may be used for results requests.
+    const apiCalendar=selectedYear===backendYear&&Array.isArray(liveCalendar)?
+      liveCalendar:[];
+    const publishedFallback=selectedYear===2027&&!apiCalendar.length;
+    const raw=publishedFallback?PUBLISHED_2027:apiCalendar;
     if(!Array.isArray(raw)||!raw.length){
       if(selectedYear!==backendYear){
         return '<section class="mgp-season"><header class="mgp-season-head"><strong>🗓️ Säsong '+selectedYear+'</strong>'+
@@ -206,7 +208,7 @@
     const lang=String(card._hass?.language||'en').split(/[-_]/)[0].toLowerCase();
     const locale=['en','sv','es','it','fr'].includes(lang)?lang:'en';
     const year=selectedYear;
-    const isProvisional=selectedYear===2027&&backendYear!==2027;
+    const isProvisional=publishedFallback;
     const today=dateKey(now);
     const next=entries.find(e=>dateKey(e.end)>=today);
     const index=next?entries.indexOf(next):-1;
@@ -481,8 +483,10 @@
         const id=String(event.getAttribute('data-mgp-season-event')||'');
         const backendYear=Number(this._hass?.states?.['sensor.motogp_current_season']?.state);
         const selectedYear=Number(this._mgpCalendarYear||2026);
-        const entries=selectedYear===2027&&backendYear!==2027?
-          PUBLISHED_2027:this._hass?.states?.[this._ids?.race]?.attributes?.season_calendar;
+        const liveEntries=this._hass?.states?.[this._ids?.race]?.attributes?.season_calendar;
+        const entries=selectedYear===2027&&
+          (selectedYear!==backendYear||!Array.isArray(liveEntries)||!liveEntries.length)?
+          PUBLISHED_2027:liveEntries;
         const record=Array.isArray(entries)?entries.find(x=>String(x.id||'')===id):null;
         if(!record||!id)return;
         this._mgpSelectedEventId=id;
