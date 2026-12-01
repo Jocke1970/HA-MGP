@@ -134,6 +134,9 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  c._hass.states['sensor.motogp_current_season'].state='2027';
  c._render();
  assert.match(c.root.innerHTML,/Tävlingskalender 2027/,'new year defaults to 2027');
+ assert.match(c.root.innerHTML,/22 GP/,'2027 published fallback remains visible after backend switches season');
+ assert.match(c.root.innerHTML,/Preliminär FIM-kalender 2027/,'source is explicitly provisional when backend calendar has no entries');
+ assert.match(c.root.innerHTML,/data-mgp-season-event="published-2027-01"/,'published event IDs remain local display-only even when backend says 2027');
  assert.match(c.root.innerHTML,/data-mgp-season-year="2026"/,'2026 remains selectable');
  c._click({target:clickTarget('data-mgp-season-year','2026')});
  assert.match(c.root.innerHTML,/Historisk kalender för 2026 är inte tillgänglig/,
