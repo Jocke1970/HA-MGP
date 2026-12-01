@@ -853,7 +853,21 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Fetch season, events, standings and last race results."""
         # Season
         seasons = await self.api.async_get_seasons()
-        season = next((s for s in seasons if s.get("current")), seasons[0] if seasons else None)
+        # At year-end Pulselive may mark next year's season current before
+        # any race has taken place. Keep the actual calendar year's complete
+        # classification visible instead of prematurely switching the whole
+        # integration to the coming season.
+        year_season = next(
+            (item for item in seasons
+             if isinstance(item, dict) and type(item.get("year")) is int
+             and item["year"] == now.year),
+            None,
+        )
+        season = year_season or next(
+            (item for item in seasons
+             if isinstance(item, dict) and item.get("current")),
+            next((item for item in seasons if isinstance(item, dict)), None),
+        )
         season_uuid = season.get("id") if season else None
         self.static["season"] = season
 
