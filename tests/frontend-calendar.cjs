@@ -159,8 +159,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/data-mgp-season-event="published-2027-01"/,'published event IDs remain local display-only even when backend says 2027');
  assert.match(c.root.innerHTML,/data-mgp-season-year="2026"/,'2026 remains selectable');
  c._click({target:clickTarget('data-mgp-season-year','2026')});
- assert.match(c.root.innerHTML,/Historisk kalender för 2026 är inte tillgänglig/,
-   'never relabel 2027 Pulselive data as 2026 history');
+ assert.match(c.root.innerHTML,/Valencia GP/,
+   'date-verified 2026 GP events remain visible even if season sensor advances early');
+ assert.doesNotMatch(c.root.innerHTML,/Historisk kalender för 2026 är inte tillgänglig/,
+   'do not discard real 2026 history solely because backend year advanced');
  c._click({target:clickTarget('data-mgp-season-year','2027')});
  today=Date.parse('2027-02-01T12:00:00+01:00');
  c._mgpCalendarYear=null;
