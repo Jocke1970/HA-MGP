@@ -42,7 +42,9 @@ def _session_kind(session: dict[str, Any]) -> str:
         return "race"
     if kind == "SPR" or short in ("SPR", "SPRINT"):
         return "sprint"
-    if kind == "Q2" or short == "Q2" or (kind == "Q" and str(number) == "2"):
+    if (kind in ("Q2", "QUALIFYING2", "QUALIFYING 2") or
+            short in ("Q2", "QUALIFYING 2", "QUALIFYING 2ND", "QUALIFYING PRACTICE 2") or
+            (kind in ("Q", "QUALIFYING") and str(number) == "2")):
         return "q2"
     # Some seasons have a single qualifying session (not Q2). Do not label
     # it as a Q2 pole without verifying its format.
