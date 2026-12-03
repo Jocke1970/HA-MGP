@@ -3035,6 +3035,22 @@ customElements.whenDefined(OVERVIEW).then(install);
       date_start,date_end,short_name:short_name+' GP',country,circuit,provisional:true
     })
   ));
+  // Published pre-season dates, separate from the 22 championship rounds.
+  // Display IDs are NOT Results UUIDs, Broadcast IDs or timing IDs.
+  // Valencia's timing event 600 is verified separately, but must be resolved
+  // to a Results UUID before requesting a historical classification.
+  const PRESEASON_2027=Object.freeze([
+    ['2026-12-01','2026-12-01','Valencia Test','MotoGP','Spain','Ricardo Tormo','official'],
+    ['2027-01-29','2027-01-30','Sepang Shakedown','MotoGP','Malaysia','Sepang','official'],
+    ['2027-01-31','2027-02-01','Sepang Official Test','MotoGP','Malaysia','Sepang','official'],
+    ['2027-02-06','2027-02-07','Buriram Official Test','MotoGP','Thailand','Buriram','official'],
+    ['2027-02-16','2027-02-17','Jerez Private Test','Moto2','Spain','Jerez','private'],
+    ['2027-02-18','2027-02-19','Jerez Official Test','Moto3','Spain','Jerez','official'],
+    ['2027-02-20','2027-02-21','Jerez Official Test','Moto2','Spain','Jerez','official']
+  ].map(([date_start,date_end,short_name,test_category,country,circuit,test_access],i)=>({
+    id:'published-test-2027-'+String(i+1).padStart(2,'0'),date_start,date_end,
+    short_name,test_category,country,circuit,test_access,provisional:true,test:true
+  })));
   // Image credits are displayed with any preview; an artwork licence does
   // not establish that a historical/proposed geometry matches MotoGP 2027.
   const REFERENCE_ARTWORK=Object.freeze({
@@ -3165,6 +3181,11 @@ customElements.whenDefined(OVERVIEW).then(install);
     .mgp-season-event small{color:var(--secondary-text-color);font-size:11px}
     .mgp-season-event .mgp-round{font-weight:900;color:var(--secondary-text-color);font-size:11px}
     .mgp-season-section{padding:12px 13px 0;font-size:13px;font-weight:850}
+    .mgp-season-tests{margin:12px 13px;border:1px solid var(--divider-color,#ddd);border-radius:11px;overflow:hidden}
+    .mgp-season-tests>summary{cursor:pointer;font-size:13px;font-weight:850;padding:12px}
+    .mgp-season-tests .mgp-season-list{padding:8px}
+    .mgp-season-test-category{font-size:11px;font-weight:800;color:var(--primary-color,#039be5)}
+    .mgp-season-test-source{padding:0 12px 12px;font-size:11px;color:var(--secondary-text-color)}
     .mgp-season-past{margin:0 13px 13px;padding:8px 0;border-top:1px solid var(--divider-color,#ddd)}
     .mgp-season-past>summary{cursor:pointer;font-size:12px;font-weight:800;padding:8px 3px}
     .mgp-season-empty{padding:18px;color:var(--secondary-text-color)}
@@ -3211,6 +3232,9 @@ customElements.whenDefined(OVERVIEW).then(install);
       }
       return null;
     }
+    const tests=selectedYear===2027?PRESEASON_2027.map(e=>({
+      ...e,start:parseDate(e.date_start),end:parseDate(e.date_end)
+    })):[];
     const entries=raw.map((e,i)=>{
       if(!e||typeof e!=='object')return null;
       const start=parseDate(e.date_start),end=parseDate(e.date_end);
@@ -3275,10 +3299,13 @@ customElements.whenDefined(OVERVIEW).then(install);
     };
     const cardHtml=(e,isPast=false)=>{
       const i=entries.indexOf(e)+1;
+      const isTest=e.test===true;
       const clickable=String(e.id||'').length>0&&String(e.id||'').length<=128;
       return (clickable?'<button type="button" data-mgp-season-event="'+esc(e.id)+'"':'<div')+
         ' class="mgp-season-event'+(isPast?' is-past':'')+'">'+
-        '<span class="mgp-round">R'+i+'</span>'+
+        '<span class="mgp-round">'+(isTest?'🧪 TEST':('R'+i))+'</span>'+
+        (isTest?'<span class="mgp-season-test-category">'+esc(e.test_category)+
+          (e.test_access==='private'?' · Privat test':' · Officiellt test')+'</span>':'')+
         '<div class="mgp-season-title"><span>'+flagFor(e.country)+'</span><b>'+eventName(e)+'</b></div>'+
         '<small>'+dates(e)+'</small>'+trackHtml(e)+'<small>'+circuit(e)+'</small><small>'+country(e)+'</small>'+
         (clickable?'<span class="mgp-open-label">Visa baninformation ⤢</span>':'')+
@@ -3297,7 +3324,8 @@ customElements.whenDefined(OVERVIEW).then(install);
       '</div><div>'+trackHtml(next,true)+'<span class="mgp-season-track-note">Schematisk banlayout</span></div></div></div>':
       '<div class="mgp-season-empty">'+labels[4]+'</div>';
 
-    const selected=entries.find(e=>String(e.id||'')&&String(e.id)===String(card._mgpSelectedEventId||''));
+    const selected=[...entries,...tests].find(e=>
+      String(e.id||'')&&String(e.id)===String(card._mgpSelectedEventId||''));
     const detail=selected?(()=>{
       const isPast=dateKey(selected.end)<today;
       const facts=typeof card._mgpCalendarFacts==='function'?card._mgpCalendarFacts(selected.circuit,selectedYear):null;
@@ -3333,7 +3361,11 @@ customElements.whenDefined(OVERVIEW).then(install);
       const sprint=Array.isArray(group?.sprint)?group.sprint:[];
       const raceRows=results.slice(0,40).map(r=>
         '<tr><td>'+esc(r.position??'—')+'</td><td>'+esc(r.rider||'—')+'</td><td>'+esc(r.time||r.gap||r.status||'—')+'</td></tr>').join('');
-      const resultsHtml=!isPast?
+      const resultsHtml=selected.test?
+        '<p class="mgp-season-detail-note">Testsessioner ger inga VM-poäng. '+
+        'Livetiming och resultat kopplas in först när motsvarande Pulselive-ID är verifierade. '+
+        'Denna kalenderpost är publicerad information, inte ett Results UUID.</p>':
+        !isPast?
         '<p class="mgp-season-detail-note">Pole-tider och raceresultat visas efter att tävlingen avgjorts. Inga framtida värden uppskattas.</p>':
         (typeof card._spoiler==='function'&&card._spoiler())?
         '<p class="mgp-season-detail-note">Resultat är dolda när spoilerläget är aktivt.</p>':
@@ -3374,6 +3406,10 @@ customElements.whenDefined(OVERVIEW).then(install);
       yearButtons(years,selectedYear)+
       '<small>'+entries.length+' GP</small></div></header>'+
       (isProvisional?'<div class="mgp-season-provisional">Preliminär FIM-kalender 2027, publicerad 25 september 2026. Tider och datum kan ändras.</div>':'')+
+      (tests.length?'<details class="mgp-season-tests" open><summary>🧪 Försäsongstester 2027 ('+tests.length+')</summary>'+
+        '<div class="mgp-season-list">'+tests.map(e=>cardHtml(e,dateKey(e.end)<today)).join('')+'</div>'+
+        '<div class="mgp-season-test-source">Publicerade testdatum · separata från VM-omgångarna · '+
+        'resultat och livetiming kräver verifierad API-koppling</div></details>':'')+
       (useStandardHeader||futurePreview?'':nextHtml)+(upcoming?'<div class="mgp-season-section">'+labels[2]+'</div>'+
       '<div class="mgp-season-list">'+upcoming+'</div>':'')+
       (previous?'<details class="mgp-season-past"><summary>✓ '+labels[3]+' ('+past.length+')</summary>'+
@@ -3498,7 +3534,8 @@ customElements.whenDefined(OVERVIEW).then(install);
         const backendYear=Number(this._hass?.states?.['sensor.motogp_current_season']?.state);
         const selectedYear=Number(this._mgpCalendarYear||2026);
         const liveEntries=this._hass?.states?.[this._ids?.race]?.attributes?.season_calendar;
-        const entries=selectedYear===2027&&
+        const entries=id.startsWith('published-test-2027-')?
+          PRESEASON_2027:selectedYear===2027&&
           (selectedYear!==backendYear||!Array.isArray(liveEntries)||!liveEntries.length)?
           PUBLISHED_2027:liveEntries;
         const record=Array.isArray(entries)?entries.find(x=>String(x.id||'')===id):null;
@@ -3510,7 +3547,7 @@ customElements.whenDefined(OVERVIEW).then(install);
         this._render();
         const end=parseDate(record.date_end);
         const past=end&&dateKey(end)<dateKey(new Date());
-        if(!past||record.provisional||id.startsWith('published-')||
+        if(!past||record.provisional||record.test||id.startsWith('published-')||
           typeof this._spoiler==='function'&&this._spoiler())return;
         if(this._mgpEventResultsCache?.[id]||this._mgpEventResultsPending===id)return;
         if(typeof this._hass?.callWS!=='function')return;
