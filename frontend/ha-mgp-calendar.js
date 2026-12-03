@@ -215,11 +215,11 @@
     const publishedFallback=selectedYear===2027&&!apiCalendar.length;
     const raw=publishedFallback?PUBLISHED_2027:apiCalendar;
     if(!Array.isArray(raw)||!raw.length){
-      if(selectedYear!==backendYear){
+      if(selectedYear!==backendYear||selectedYear>=2027){
         return '<section class="mgp-season"><header class="mgp-season-head"><strong>🗓️ Säsong '+selectedYear+'</strong>'+
           '<div class="mgp-season-years" role="tablist" aria-label="Säsong">'+
           yearButtons(years,selectedYear)+'</div></header>'+
-          '<p class="mgp-season-empty">Historisk kalender för '+selectedYear+
+          '<p class="mgp-season-empty">'+(selectedYear>2027?'Kalendern för ':'Historisk kalender för ')+selectedYear+
           ' är inte tillgänglig från Pulselive just nu. Inga lopp från en annan säsong visas.</p></section>';
       }
       return null;
