@@ -50,8 +50,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/mgp-season-event is-past/,'completed races are visually muted');
  assert.equal((c.root.innerHTML.match(/mgp-season-event is-past/g)||[]).length,2,
    'both completed races use the muted card style');
- assert.equal((c.root.innerHTML.match(/class="mgp-season-event/g)||[]).length,3,
-   'two completed events and one later upcoming event, with next GP in hero only');
+ assert.equal((c.root.innerHTML.match(/data-mgp-season-event="(?:thai-id|arg-id|second-id)"/g)||[]).length,3,
+   'two completed GP events and one later upcoming GP, with next in hero only');
+ assert.equal((c.root.innerHTML.match(/data-mgp-season-event="published-test-2027-[0-9]{2}"/g)||[]).length,7,
+   'seven preseason tests stay separate from the 2026 GP count');
  assert.equal((c.root.innerHTML.match(/Valencia GP/g)||[]).length,1,
    'the next event is in hero only, not repeated in upcoming list');
  assert.match(c.root.innerHTML,/Banlayout saknas/,'unknown track does not borrow a wrong circuit outline');
