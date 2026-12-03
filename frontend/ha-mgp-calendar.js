@@ -131,46 +131,66 @@
     button.mgp-season-event:hover{border-color:var(--primary-color,#039be5)}
     button.mgp-season-event:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:2px}
     .mgp-season-event .mgp-open-label{font-size:10px;color:var(--primary-color,#039be5);margin-top:auto}
-    .mgp-season-dialog{box-sizing:border-box;position:fixed;inset:auto;top:calc(50% + 12px);left:50%;transform:translate(-50%,-50%);margin:0;width:min(820px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100dvh - 64px);padding:0;border-radius:15px;border:1px solid var(--divider-color,#ddd);color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color,#fff));box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+    /* Race details share the broad, compact visual hierarchy of live timing. */
+    .mgp-season-dialog{box-sizing:border-box;position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;width:min(1140px,calc(100vw - 20px));max-width:calc(100vw - 20px);height:calc(100dvh - 20px);max-height:calc(100dvh - 20px);padding:0;border-radius:13px;border:1px solid var(--divider-color,#ddd);color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color,#fff));box-shadow:0 12px 40px rgba(0,0,0,.24);overflow:hidden}
     .mgp-season-dialog[open]{display:flex;flex-direction:column}
     .mgp-season-dialog::backdrop{background:rgba(0,0,0,.55)}
-    .mgp-season-dialog-head{display:flex;flex:0 0 auto;align-items:center;gap:13px;padding:13px 18px;border-bottom:1px solid var(--divider-color,#ddd)}
+    .mgp-season-dialog-head{display:flex;flex:0 0 auto;flex-direction:column;gap:12px;padding:14px 19px;border-bottom:1px solid var(--divider-color,#ddd);background:var(--ha-card-background,var(--card-background-color,#fff))}
+    .mgp-season-dialog-heading-line{display:flex;align-items:center;gap:13px;min-width:0;width:100%}
     .mgp-season-dialog-flag{font-size:30px;line-height:1;flex:0 0 auto}
     .mgp-season-dialog-flag:empty{display:none}
-    .mgp-season-dialog-heading{display:grid;gap:3px;min-width:0}
+    .mgp-season-dialog-heading{display:grid;gap:3px;min-width:0;flex:1}
     .mgp-season-dialog-heading strong{font-size:19px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
     .mgp-season-dialog-race{font-size:15px;font-weight:650;line-height:1.3}
     .mgp-season-dialog-dates{font-size:12px;color:var(--secondary-text-color)}
     .mgp-season-detail-close{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(240px,43dvh,400px);min-height:clamp(240px,43dvh,400px);padding:0;border:0;background:transparent;color:inherit;cursor:zoom-out;font:inherit}
     .mgp-season-detail-close:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:2px}
-    .mgp-season-dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px}
+    .mgp-season-dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 19px}
+    .mgp-season-header-close{flex:0 0 auto;border:1px solid var(--divider-color,#ddd);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:inherit;width:34px;height:34px}
     .mgp-season-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
     .mgp-season-detail-grid>span{min-width:0;border:1px solid var(--divider-color,#ddd);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45}
-    .mgp-season-detail-grid b{display:block;margin-top:4px;font-size:16px;font-weight:750;overflow-wrap:anywhere}
+    .mgp-season-detail-grid b{display:block;margin-top:4px;font-size:15px;font-weight:750;overflow-wrap:anywhere}
     .mgp-season-facts-status{display:flex;align-items:center;gap:7px;margin:12px 0 9px;font-size:13px;font-weight:650;color:var(--primary-text-color)}
     .mgp-season-facts-dot{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d97706}
     .mgp-season-facts-status[data-status="verified"] .mgp-season-facts-dot{background:#16a34a}
-    @media(max-width:660px){.mgp-season-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:390px){.mgp-season-detail-grid>span{padding:8px;font-size:12px}.mgp-season-detail-grid b{font-size:14px}}
-    .mgp-season-results-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+    .mgp-season-results-tabs{display:flex;gap:6px;flex-wrap:wrap}
     .mgp-season-results-tabs button{border:1px solid var(--divider-color,#ddd);border-radius:9px;background:transparent;color:inherit;padding:8px 12px;cursor:pointer;font:inherit}
     .mgp-season-results-tabs button[aria-selected=true]{border-color:var(--primary-color,#039be5);background:rgba(0,153,220,.12)}
-    .mgp-season-pole-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d32f2f;margin-left:5px;vertical-align:middle}.mgp-season-pole-dot[data-status=partial]{background:#e0a000}.mgp-season-pole-dot[data-status=verified]{background:#2e9c4b}\n    .mgp-season-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:17px 0}
-    .mgp-season-podium>div{min-width:0;text-align:center;border-radius:12px 12px 8px 8px;padding:12px 6px;background:var(--secondary-background-color,rgba(120,120,120,.09));border:1px solid var(--divider-color,#ddd)}
-    .mgp-season-podium .podium-first{background:linear-gradient(180deg,rgba(218,165,32,.20),rgba(218,165,32,.08));border-color:rgba(218,165,32,.7);padding-top:27px;min-height:145px}
-    .mgp-season-podium .podium-second{padding-top:15px;min-height:121px;background:linear-gradient(180deg,rgba(180,190,205,.18),rgba(180,190,205,.05))}
-    .mgp-season-podium .podium-third{padding-top:9px;min-height:106px;background:linear-gradient(180deg,rgba(179,112,62,.18),rgba(179,112,62,.05))}
-    .mgp-season-podium .place{display:block;font-size:22px;font-weight:900;margin-bottom:6px}.mgp-season-podium>div{box-sizing:border-box;box-shadow:0 6px 16px rgba(0,0,0,.08);position:relative}
-    .mgp-season-podium .rider{display:block;font-size:12px;font-weight:850;overflow-wrap:anywhere}
-    .mgp-season-podium .team{display:block;font-size:10px;color:var(--secondary-text-color);margin-top:5px;overflow-wrap:anywhere}
-    .mgp-season-podium .pts{display:block;font-size:11px;font-weight:800;margin-top:8px}.mgp-season-standings-unavailable{margin:12px 13px;padding:10px;border:1px dashed var(--divider-color,#aaa);border-radius:8px}
+    .mgp-season-pole-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d97706;margin-left:5px;vertical-align:middle}
+    .mgp-season-pole-dot[data-status=partial]{background:#e0a000}
+    .mgp-season-pole-dot[data-status=verified]{background:#2e9c4b}
+    .mgp-season-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;width:100%;min-width:0}
+    .mgp-podium-card{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:11px 9px;text-align:center;border:1px solid var(--divider-color,#ddd);border-radius:12px 12px 5px 5px;background:var(--secondary-background-color,rgba(120,120,120,.08))}
+    .mgp-podium-card[data-mgp-podium-rank="1"]{min-height:152px;border-color:rgba(218,165,32,.65);background:linear-gradient(180deg,rgba(218,165,32,.24),rgba(218,165,32,.06))}
+    .mgp-podium-card[data-mgp-podium-rank="2"]{min-height:123px;border-color:rgba(160,170,182,.55);background:linear-gradient(180deg,rgba(160,170,182,.18),rgba(160,170,182,.04))}
+    .mgp-podium-card[data-mgp-podium-rank="3"]{min-height:106px;border-color:rgba(179,112,62,.45);background:linear-gradient(180deg,rgba(179,112,62,.20),rgba(179,112,62,.04))}
+    .mgp-podium-rank{font-size:20px;font-weight:900;line-height:1.2}
+    .mgp-podium-name{display:block;max-width:100%;font-size:14px;font-weight:850;line-height:1.25;overflow-wrap:anywhere;white-space:normal}
+    .mgp-podium-team{display:block;max-width:100%;font-size:11px;color:var(--secondary-text-color);line-height:1.25;overflow-wrap:anywhere}
+    .mgp-podium-points{display:block;font-size:12px;font-weight:850;margin-top:3px}
+    .mgp-season-podium-empty{font-size:12px;color:var(--secondary-text-color);margin:0}
+    .mgp-season-race-meta{margin:12px 0 15px}
+    .mgp-season-timing{width:100%;display:grid;gap:3px;font-size:13px}
+    .mgp-season-timing-head,.mgp-season-timing-row{display:grid;grid-template-columns:58px minmax(0,2fr) minmax(85px,1fr) 70px;gap:10px;align-items:center}
+    .mgp-season-timing-head{padding:9px 13px;color:var(--secondary-text-color);font-size:11px;font-weight:800;border-bottom:1px solid var(--divider-color,#ddd)}
+    .mgp-season-timing-row{padding:10px 13px;border-radius:8px;background:var(--secondary-background-color,rgba(127,127,127,.06));min-width:0}
+    .mgp-season-timing-row[data-rank="1"]{border-left:3px solid #d6a52e}
+    .mgp-season-timing-row[data-rank="2"]{border-left:3px solid #abb3bd}
+    .mgp-season-timing-row[data-rank="3"]{border-left:3px solid #ba865c}
+    .mgp-season-timing-position{font-size:15px;font-weight:850}
+    .mgp-season-timing-person{min-width:0;display:grid;gap:3px}
+    .mgp-season-timing-person strong{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+    .mgp-season-timing-person small{font-size:10px;color:var(--secondary-text-color);line-height:1.25;overflow-wrap:anywhere}
+    .mgp-season-timing-time{min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .mgp-season-timing-score{text-align:right;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums}
+    .mgp-season-standings-unavailable{margin:12px 13px;padding:10px;border:1px dashed var(--divider-color,#aaa);border-radius:8px}
     .mgp-season-standings{margin:12px 13px;border:1px solid var(--divider-color,#ddd);border-radius:11px;padding:0 12px 12px}
     .mgp-season-standings summary{cursor:pointer;font-weight:850;font-size:13px;padding:12px 0}
     .mgp-season-standings table{width:100%;border-collapse:collapse;font-size:12px}
     .mgp-season-standings td{padding:7px 4px;border-bottom:1px solid var(--divider-color,#ddd)}
     .mgp-season-standings td:last-child{text-align:right;font-weight:800}
-    .mgp-season-results{width:100%;border-collapse:collapse;font-size:12px}
-    .mgp-season-results td,.mgp-season-results th{padding:7px 5px;text-align:left;border-bottom:1px solid var(--divider-color,#ddd)}
+    @media(max-width:660px){.mgp-season-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mgp-season-dialog-head{padding:11px}.mgp-season-dialog-body{padding:11px}.mgp-podium-name{font-size:12px}.mgp-podium-team{font-size:10px}.mgp-season-podium{gap:5px}.mgp-season-timing-head,.mgp-season-timing-row{grid-template-columns:39px minmax(0,1fr) 73px 40px;gap:5px;padding:8px 5px}.mgp-season-timing-person small{font-size:9px}}
+    @media(max-width:390px){.mgp-season-detail-grid>span{padding:8px;font-size:12px}.mgp-season-detail-grid b{font-size:14px}.mgp-podium-card{padding:8px 4px}.mgp-podium-name{font-size:11px}.mgp-season-timing-time{font-size:11px}}
     .mgp-season-detail-note{font-size:12px;color:var(--secondary-text-color);margin:12px 0}
     .mgp-season-event.is-next{border-color:#e10600}
     .mgp-season-event.is-past{background:var(--secondary-background-color,rgba(127,127,127,.065));opacity:.65;filter:grayscale(1)}
@@ -371,17 +391,35 @@
       const pole=group?.pole;
       const results=Array.isArray(group?.race)?group.race:[];
       const sprint=Array.isArray(group?.sprint)?group.sprint:[];
-      const raceRows=results.slice(0,40).map(r=>
-        '<tr><td>'+esc(r.position??'—')+'</td><td>'+esc(r.rider||'—')+'</td><td>'+esc(r.time||r.gap||r.status||'—')+'</td><td>'+esc(r.points??'—')+'</td></tr>').join('');
-      const podium=results.filter(r=>[1,2,3].includes(Number(r.position)));
-      const podiumHtml=podium.length===3&&new Set(podium.map(r=>Number(r.position))).size===3?
+      // Both the podium and the timing-style classification share one immutable
+      // rank-indexed result list. Never derive one from another session/cache.
+      const raceRanking=results.map(r=>({...r,rank:Number(r.position)}))
+        .filter(r=>Number.isInteger(r.rank)&&r.rank>=1).sort((a,b)=>a.rank-b.rank);
+      const raceRows=raceRanking.slice(0,40).map(r=>
+        '<div class="mgp-season-timing-row" role="row" data-rank="'+r.rank+'">'+
+        '<span class="mgp-season-timing-position" role="cell">'+esc(r.rank)+'</span>'+
+        '<span class="mgp-season-timing-person" role="cell"><strong>'+esc(r.rider||'—')+
+        '</strong><small>'+esc(r.team||'')+'</small></span>'+
+        '<span class="mgp-season-timing-time" role="cell">'+esc(r.time||r.gap||r.status||'—')+'</span>'+
+        '<strong class="mgp-season-timing-score" role="cell">'+esc(r.points??'—')+'</strong></div>').join('');
+      const podium=raceRanking.filter(r=>r.rank<=3);
+      const completePodium=podium.length===3&&
+        podium.every((r,i)=>r.rank===i+1&&String(r.rider||'').trim());
+      const podiumHtml=completePodium?
         '<div class="mgp-season-podium" aria-label="Prispallen">'+[2,1,3].map(place=>{
-          const r=podium.find(item=>Number(item.position)===place);
-          return '<div class="podium-'+(place===1?'first':place===2?'second':'third')+'"><span class="place">'+
-            (place===1?'🥇':place===2?'🥈':'🥉')+' '+place+'</span><span class="rider">'+esc(r.rider||'—')+
-            '</span><span class="team">'+esc(r.team||'')+'</span><span class="pts">'+
-            (r.points==null?'':esc(r.points)+' p')+'</span></div>';
+          const r=podium[place-1];
+          return '<div class="mgp-podium-card" data-mgp-podium-rank="'+place+
+            '" data-mgp-podium-rider="'+esc(r.rider)+'">'+
+            '<span class="mgp-podium-rank">'+(place===1?'🥇':place===2?'🥈':'🥉')+' '+place+'</span>'+
+            '<strong class="mgp-podium-name">'+esc(r.rider)+'</strong>'+
+            '<small class="mgp-podium-team">'+esc(r.team||'')+'</small>'+
+            '<span class="mgp-podium-points">'+esc(r.points??'—')+' p</span></div>';
         }).join('')+'</div>':'';
+      const hasPublishedResults=!selected.test&&isPast&&
+        !(typeof card._spoiler==='function'&&card._spoiler())&&source&&!pending&&!error;
+      const tabsHtml='<div class="mgp-season-results-tabs" role="tablist" aria-label="Tävlingsklass">'+
+        ['MotoGP','Moto2','Moto3'].map(c=>'<button type="button" data-mgp-season-category="'+c+
+          '" role="tab" aria-selected="'+(c===selectedClass)+'">'+c+'</button>').join('')+'</div>';
       const fastest=group?.fastest_lap;
       const fastestHtml=fastest?.rider&&fastest?.time?
         '<span>Snabbaste racevarv<b>'+esc(fastest.rider+' · '+fastest.time)+'</b></span>':'';
@@ -393,11 +431,7 @@
         '<p class="mgp-season-detail-note">Pole-tider och raceresultat visas efter att tävlingen avgjorts. Inga framtida värden uppskattas.</p>':
         (typeof card._spoiler==='function'&&card._spoiler())?
         '<p class="mgp-season-detail-note">Resultat är dolda när spoilerläget är aktivt.</p>':
-        '<h3>Officiella sessionsresultat</h3>'+
-        '<div class="mgp-season-results-tabs" role="tablist" aria-label="Tävlingsklass">'+
-          ['MotoGP','Moto2','Moto3'].map(c=>'<button type="button" data-mgp-season-category="'+c+
-            '" role="tab" aria-selected="'+(c===selectedClass)+'">'+c+'</button>').join('')+'</div>'+
-        (pending?'<p class="mgp-season-detail-note">Hämtar Pulselive-resultat …</p>':
+        '<h3>Raceresultat · '+selectedClass+'</h3>'+        (pending?'<p class="mgp-season-detail-note">Hämtar Pulselive-resultat …</p>':
         error?'<p class="mgp-season-detail-note">Resultat kunde inte hämtas från Pulselive.</p>':
         !source?'<p class="mgp-season-detail-note">Välj ett avslutat GP för att hämta resultaten.</p>':
         '<div class="mgp-season-detail-grid"><span>Pole (Q2) <i class="mgp-season-pole-dot" data-status="'+
@@ -407,18 +441,22 @@
           '"></i><b>'+
           (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
           (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b></span>':'')+
-          fastestHtml+'</div>'+podiumHtml+
-        (raceRows?'<h4>Raceresultat · '+selectedClass+'</h4><table class="mgp-season-results"><thead><tr><th>Plac.</th><th>Förare</th><th>Tid / status</th><th>Poäng</th></tr></thead><tbody>'+
-          raceRows+'</tbody></table>':
+          fastestHtml+'</div>'+
+        (raceRows?'<div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
+          raceRows+'</div>':
           '<p class="mgp-season-detail-note">Inget verifierat raceresultat för denna klass.</p>')+
         '<p class="mgp-season-detail-note">Källa: MotoGP Pulselive Results API · ingen egen varvtidsdatabas.</p>');
       return '<dialog class="mgp-season-dialog" aria-label="GP-detaljer för '+eventName(selected)+'">'+
-        '<div class="mgp-season-dialog-head"><span class="mgp-season-dialog-flag" aria-hidden="true">'+
+        '<div class="mgp-season-dialog-head"><div class="mgp-season-dialog-heading-line">'+
+        '<span class="mgp-season-dialog-flag" aria-hidden="true">'+
         (flagFor(selected.country)==='🏁'?'':flagFor(selected.country))+'</span>'+
         '<div class="mgp-season-dialog-heading"><strong>'+circuit(selected)+'</strong>'+
         '<span class="mgp-season-dialog-race">'+eventName(selected)+'</span>'+
         '<span class="mgp-season-dialog-dates">'+dates(selected)+
-        (selected.country?' · '+country(selected):'')+'</span></div></div>'+
+        (selected.country?' · '+country(selected):'')+'</span></div>'+
+        '<button type="button" data-mgp-season-close aria-label="Stäng GP-detaljer" class="mgp-season-header-close">✕</button></div>'+
+        (hasPublishedResults?tabsHtml+(podiumHtml||'<p class="mgp-season-podium-empty">Verifierad topp tre saknas i hämtningen.</p>'):'')+
+        '</div>'+
         '<div class="mgp-season-dialog-body">'+
         '<div class="mgp-season-detail-map"><button type="button" class="mgp-season-detail-close" data-mgp-season-close aria-label="Stäng popup genom att trycka på banbilden">'+
         trackHtml(selected,true)+'</button></div>'+referenceHtml+factsHtml+
