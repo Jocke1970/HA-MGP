@@ -3160,6 +3160,8 @@ customElements.whenDefined(OVERVIEW).then(install);
     .mgp-season-detail-close{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(240px,43dvh,400px);min-height:clamp(240px,43dvh,400px);padding:0;border:0;background:transparent;color:inherit;cursor:zoom-out;font:inherit}
     .mgp-season-detail-close:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:2px}
     .mgp-season-dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 19px}
+    .mgp-season-track-details{margin:18px 0 0;padding:12px;border:1px solid var(--divider-color,#ddd);border-radius:10px}
+    .mgp-season-track-details>summary{cursor:pointer;font-size:13px;font-weight:800}
     .mgp-season-header-close{flex:0 0 auto;border:1px solid var(--divider-color,#ddd);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:inherit;width:34px;height:34px}
     .mgp-season-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
     .mgp-season-detail-grid>span{min-width:0;border:1px solid var(--divider-color,#ddd);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45}
@@ -3445,7 +3447,7 @@ customElements.whenDefined(OVERVIEW).then(install);
         '<p class="mgp-season-detail-note">Pole-tider och raceresultat visas efter att tävlingen avgjorts. Inga framtida värden uppskattas.</p>':
         (typeof card._spoiler==='function'&&card._spoiler())?
         '<p class="mgp-season-detail-note">Resultat är dolda när spoilerläget är aktivt.</p>':
-        '<h3>Raceresultat · '+selectedClass+'</h3>'+        (pending?'<p class="mgp-season-detail-note">Hämtar Pulselive-resultat …</p>':
+        (pending?'<p class="mgp-season-detail-note">Hämtar Pulselive-resultat …</p>':
         error?'<p class="mgp-season-detail-note">Resultat kunde inte hämtas från Pulselive.</p>':
         !source?'<p class="mgp-season-detail-note">Välj ett avslutat GP för att hämta resultaten.</p>':
         '<div class="mgp-season-detail-grid"><span>Pole (Q2) <i class="mgp-season-pole-dot" data-status="'+
@@ -3456,7 +3458,7 @@ customElements.whenDefined(OVERVIEW).then(install);
           (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
           (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b></span>':'')+
           fastestHtml+'</div>'+
-        (raceRows?'<div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
+        (raceRows?'<h3>Raceresultat · '+selectedClass+'</h3><div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
           raceRows+'</div>':
           '<p class="mgp-season-detail-note">Inget verifierat raceresultat för denna klass.</p>')+
         '<p class="mgp-season-detail-note">Källa: MotoGP Pulselive Results API · ingen egen varvtidsdatabas.</p>');
@@ -3472,10 +3474,13 @@ customElements.whenDefined(OVERVIEW).then(install);
         (hasPublishedResults?tabsHtml+(podiumHtml||'<p class="mgp-season-podium-empty">Verifierad topp tre saknas i hämtningen.</p>'):'')+
         '</div>'+
         '<div class="mgp-season-dialog-body">'+
-        '<div class="mgp-season-detail-map"><button type="button" class="mgp-season-detail-close" data-mgp-season-close aria-label="Stäng popup genom att trycka på banbilden">'+
+        (hasPublishedResults?resultsHtml:'')+
+        '<details class="mgp-season-track-details"'+(hasPublishedResults?'':' open')+'>'+
+        '<summary>Baninformation · '+circuit(selected)+'</summary>'+
+        '<div class="mgp-season-detail-map"><button type="button" class="mgp-season-detail-close" data-mgp-season-close aria-label="Stäng GP-detaljer genom att trycka på banbilden">'+
         trackHtml(selected,true)+'</button></div>'+referenceHtml+factsHtml+
-        '<p class="mgp-season-detail-note">Rekord visas bara när banvariant och officiell rekordkälla är verifierade.</p>'+
-        resultsHtml+'</div></dialog>';
+        '<p class="mgp-season-detail-note">Rekord visas bara när banvariant och officiell rekordkälla är verifierade.</p></details>'+
+        (hasPublishedResults?'':resultsHtml)+'</div></dialog>';
     })():'';
     return '<section class="mgp-season" aria-label="'+labels[0]+'">'+
       '<header class="mgp-season-head"><strong>🗓️ '+labels[0]+' '+esc(year)+'</strong>'+
