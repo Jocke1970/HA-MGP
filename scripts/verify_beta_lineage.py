@@ -39,7 +39,7 @@ def run(reference: str) -> None:
         print("PASS: immutable published b27 bundle; dev ancestry is not retroactively claimed")
         return
 
-    require(version.startswith("2026.11.0b"), "STOP: unexpected beta manifest version")
+    require(version.startswith(("2026.11.0b", "2026.12.0b")), "STOP: unexpected beta manifest version")
     require(version != LEGACY_BETA, "STOP: legacy version was already checked")
     # Fetch only the named branch; don't trust a stale local remote ref.
     git("fetch", "--no-tags", "origin", "dev")

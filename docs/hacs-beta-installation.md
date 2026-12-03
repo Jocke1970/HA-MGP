@@ -1,9 +1,9 @@
-# HA-MGP b49 – Valencia-historik inför sista racehelgen
+# HA-MGP 2026.12.0b1 – installation och kontroll
 
-1. Installera **\`2026.11.0b49\`** från HACS beta. Starta om Home Assistant och gör hård omladdning \`Ctrl+Shift+R\`.
-2. Kontrollera **backend \`2026.11.0b49\`** och **frontend \`0.3.0-dev.95\`**.
-3. Öppna \`🏆 Rekord & 2025 års pole/vinnare\` i toppkortet för Valencia. Kontrollera att MotoGP, Moto2 och Moto3 visas separat.
-4. Bekräfta att historiken inte visas för annan bana eller fel år; länkar ska öppna historiska källor.
-5. Före start: startlista, kvaltider och schemalagda pass. Under live: varv, TV-delay, No Spoiler och omstart. Efter mål: preliminärt kontra officiellt resultat.
-6. Banväder fungerar som i b48: gamla sessionsrapporter döljs efter 10 minuters oförändrat innehåll. Open-Meteo ingår ännu inte.
-7. Vid fel: rollback till **b48**. \`main\` lämnas orörd.
+1. Installera **`2026.12.0b1`** från HACS beta efter att den publicerats. Starta om Home Assistant och hårdladda webbläsaren med `Ctrl+Shift+R`.
+2. Bekräfta **backend `2026.12.0b1`** och **frontend `0.3.0-dev.104`**.
+3. Kontrollera att 2026 års kalender, slutresultat och tabeller finns kvar i vinterläget, även när 2027 väljs.
+4. Kontrollera 2027 års preliminära GP-omgångar separat från försäsongstester och att inga testkort räknas som GP.
+5. Öppna sessionshistoriken och kontrollera observerade varv per förare; förväxla inte dessa med officiell klassificering.
+6. Verifiera befintliga funktioner: livetiming, no-spoiler, TV-delay, återstart av session, väder och VM-tabeller.
+7. Vid fel: rollback till **`2026.11.0b61`**. `main` lämnas orörd.
