@@ -36,7 +36,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  await Promise.resolve();await Promise.resolve();
  let c=new Overview();c._render();
  assert.match(c.root.innerHTML,/Tävlingskalender 2026/);
- assert.match(c.root.innerHTML,/Försäsongstester 2027 \\(7\\)/,
+ assert.match(c.root.innerHTML,/Försäsongstester 2027 \(7\)/,
    'winter 2026 view includes 2027 preseason tests');
  assert.match(c.root.innerHTML,/Valencia GP/);assert.match(c.root.innerHTML,/Argentina/);
  assert.match(c.root.innerHTML,/Kommande tävlingar/);
@@ -147,7 +147,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  c._hass.states['sensor.motogp_current_season'].state='2027';
  c._render();
  assert.match(c.root.innerHTML,/Tävlingskalender 2026/,'January still defaults to completed 2026 season');
- assert.match(c.root.innerHTML,/Försäsongstester 2027 \\(7\\)/,
+ assert.match(c.root.innerHTML,/Försäsongstester 2027 \(7\)/,
    'preseason tests stay available in the winter view');
  c._mgpCalendarYear=2027;
  c._render();
