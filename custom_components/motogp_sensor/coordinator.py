@@ -857,10 +857,14 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # any race has taken place. Keep the actual calendar year's complete
         # classification visible instead of prematurely switching the whole
         # integration to the coming season.
+        # Winter 2026/27: retain the finished 2026 Results season through
+        # January so the calendar and final standings remain explorable.
+        # The independent timing feed can still expose 2027 TEST sessions.
+        results_year = 2026 if now.year == 2027 and now.month == 1 else now.year
         year_season = next(
             (item for item in seasons
              if isinstance(item, dict) and type(item.get("year")) is int
-             and item["year"] == now.year),
+             and item["year"] == results_year),
             None,
         )
         season = year_season or next(
