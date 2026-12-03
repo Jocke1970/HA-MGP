@@ -109,8 +109,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
    'future season has no next-GP hero card');
  assert.match(c.root.innerHTML,/data-mgp-season-event="published-2027-01"/,
    'Thailand R1 is an ordinary clickable upcoming race');
- assert.equal((c.root.innerHTML.match(/class="mgp-season-event/g)||[]).length,22,
-   'all 22 upcoming 2027 rounds are visible in calendar tiles');
+ assert.equal((c.root.innerHTML.match(/data-mgp-season-event="published-2027-[0-9]{2}"/g)||[]).length,22,
+   'all 22 upcoming 2027 GP rounds are visible independently of tests');
+ assert.equal((c.root.innerHTML.match(/data-mgp-season-event="published-test-2027-[0-9]{2}"/g)||[]).length,7,
+   'all seven published preseason tests are visible independently of GP rounds');
 
  assert.match(c.root.innerHTML,/Buenos Aires/,'Argentina 2027 location shown');
  assert.match(c.root.innerHTML,/Adelaide Street Circuit/,'Australia 2027 venue shown');
