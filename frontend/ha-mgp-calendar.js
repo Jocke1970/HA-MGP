@@ -188,8 +188,12 @@
   const selectedSeason=(card,now,backendYear)=>{
     const years=yearsFor(now,backendYear);
     const desired=Number(card._mgpCalendarYear);
-    return Number.isInteger(desired)&&years.includes(desired)?
-      desired:Math.min(Math.max(2026,now.getFullYear()),years[years.length-1]);
+    if(Number.isInteger(desired)&&years.includes(desired))return desired;
+    // Keep completed 2026 results as the winter home view. Switch the default
+    // to 2027 on 1 February, ahead of the first championship weekend.
+    const transition=new Date(2027,1,1);
+    const preferred=now<transition?2026:Math.max(2027,now.getFullYear());
+    return Math.min(preferred,years[years.length-1]);
   };
   // A stale HA race sensor can still contain last season's calendar after
   // backend season rolls over. Never relabel those entries as the new year.
@@ -224,7 +228,7 @@
       }
       return null;
     }
-    const tests=selectedYear===2027?PRESEASON_2027.map(e=>({
+    const tests=(selectedYear===2026||selectedYear===2027)?PRESEASON_2027.map(e=>({
       ...e,start:parseDate(e.date_start),end:parseDate(e.date_end)
     })):[];
     const entries=raw.map((e,i)=>{
@@ -526,7 +530,8 @@
         const backendYear=Number(this._hass?.states?.['sensor.motogp_current_season']?.state);
         const selectedYear=Number(this._mgpCalendarYear||2026);
         const liveEntries=this._hass?.states?.[this._ids?.race]?.attributes?.season_calendar;
-        const entries=id.startsWith('published-test-2027-')?
+        const entries=id.startsWith('published-test-2027-')&&
+          (selectedYear===2026||selectedYear===2027)?
           PRESEASON_2027:selectedYear===2027&&
           (selectedYear!==backendYear||!realEventsForYear(liveEntries,selectedYear))?
           PUBLISHED_2027:liveEntries;
