@@ -1,14 +1,14 @@
-# HA-MGP 2026.12.0b1 – vinterkalender, försäsongstester och sessionshistorik
+# HA-MGP 2026.12.0b2 – VM-ställning, kval, podium och racepoäng
 
-**HACS beta:** `2026.12.0b1` · **Frontend:** `0.3.0-dev.104`
+**HACS beta:** `2026.12.0b2` · **Frontend:** `0.3.0-dev.104`
 
-- Behåller 2026 års GP-kalender, slutresultat och tabeller över årsskiftet och genom januari 2027.
-- Visar 2027 års preliminära GP-schema med årskontroll och fallback när leverantörens kalender inte finns eller är ofullständig.
-- Visar 2027 års försäsongstester separat från mästerskapets GP-omgångar, utan att gissa test-ID.
-- Sessionshistorik v1 erbjuder observerad varv-för-varv-visning per förare. Den är inte samma sak som verifierad officiell klassificering.
-- Backend håller testsessioners identiteter och säsongstillhörighet åtskilda från ordinarie tävlingssessioner.
-- b61:s korrekta hantering av banvädrets mät- och observationstider samt tidigare timing-, standings- och UI-funktioner bevaras.
+- VM-ställningen läses från MotoGP-sensorns kategoriindelade attribut med fallback till äldre standings-format när det finns. När data saknas visas en tydlig förklaring.
+- Saknad Q2-klassificering från integrationens hämtning benämns nu `Kvaldata saknas`, inte att den officiella kvalificeringen saknar verifiering.
+- Utökad, explicit igenkänning av Q2-benämningar utan att tolka Q1 som pole position.
+- En tydligare pall för raceplacering 1–3, med guld/silver/brons och poäng.
+- Snabbaste racevarv och racepoäng visas när Pulselive faktiskt levererar dessa fält; inga saknade tider eller poäng gissas.
+- Behåller december-b1:s vinterkalender, 2027 års försäsongstester, historik och tidigare no-spoiler/TV-delay.
 
-**Test i HA:** Kontrollera 2026-resultat och säsongsväljare, 2027 GP-/testkort, historikens varvdata och att no-spoiler/TV-delay fungerar som tidigare. Kontrollera särskilt årsskiftet och att testhelger inte räknas som GP-omgångar.
+**Test i HA:** Granska förarställningen för 2026, både verifierat Q2-resultat och saknad Q2-data, racepodium 1–3, snabbaste varv och poängkolumn för MotoGP/Moto2/Moto3. Kontrollera spoilerläge och årsbyte. Observera att den här releasen inte bekräftar alla enskilda GP-klassificeringar i live-HA.
 
-**Rollback:** `2026.11.0b61`. `main` lämnas orörd.
+**Rollback:** `2026.12.0b1`. `main` lämnas orörd.
