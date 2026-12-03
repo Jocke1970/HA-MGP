@@ -133,7 +133,7 @@ jobs:
           assert "timingWindow(card)" in source
           assert "this._scheduleOpen!==true" in source
           assert "mgp-next-chip" in source
-          assert "history-20261107-01" in source
+          assert "history-20261129-v1-01" in source
           assert "nt-lap-pair" in source
           assert "data-mgp-hero-grid" in source
           assert "Snabbaste: " in source
