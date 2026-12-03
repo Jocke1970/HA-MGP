@@ -419,7 +419,15 @@ def _live_attributes(
         ),
         "tv_delay_ready": live.get("tv_delay_ready", True),
     }
-    if key == SENSOR_SESSION_STATUS:
+    if key == SENSOR_CURRENT_SESSION:
+        # Keep test-specific provenance on the current session sensor.
+        # The numeric timing event ID is NOT a Results session/event UUID.
+        attrs["timing_event_id"] = live.get("event_id")
+        attrs["event_kind"] = live.get("event_kind") or ""
+        attrs["event_season"] = live.get("event_season")
+        attrs["broadcast_event_id"] = live.get("broadcast_event_id") or ""
+        attrs["is_test_event"] = live.get("event_kind") == "TEST"
+    elif key == SENSOR_SESSION_STATUS:
         attrs["session_name"] = live.get("session_name")
         attrs["event_shortname"] = live.get("event_shortname")
     elif key == SENSOR_RACE_LAP_COUNT:
