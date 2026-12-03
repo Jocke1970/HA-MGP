@@ -99,7 +99,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto2 does not show sprint tile');
  c._click({target:clickTarget('data-mgp-season-category','Moto3')});
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto3 does not show sprint tile');
- assert.match(c.root.innerHTML,/data-status="missing" aria-label="Ej verifierat kval"/,'unverified qualifying is RED');
+ assert.match(c.root.innerHTML,/data-status="missing" aria-label="Kvaldata saknas"/,'missing qualifying data is labeled without claiming official source absence');
  c._click({target:clickTarget('data-mgp-season-close','')});
  c._click({target:clickTarget('data-mgp-season-event','second-id')});
  assert.equal(calls,1,'future GP does not fetch results');
