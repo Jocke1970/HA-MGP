@@ -3205,6 +3205,12 @@ customElements.whenDefined(OVERVIEW).then(install);
     return Number.isInteger(desired)&&years.includes(desired)?
       desired:Math.min(Math.max(2026,now.getFullYear()),years[years.length-1]);
   };
+  // A stale HA race sensor can still contain last season's calendar after
+  // backend season rolls over. Never relabel those entries as the new year.
+  const realEventsForYear=(rows,year)=>Array.isArray(rows)&&rows.length>0&&
+    rows.every(e=>e&&typeof e==='object'&&
+      /^\d{4}-\d{2}-\d{2}/.test(String(e.date_start||''))&&
+      Number(String(e.date_start).slice(0,4))===year);
   const yearButtons=(years,selectedYear)=>years.map(y=>
     '<button type="button" data-mgp-season-year="'+y+
     '" role="tab" aria-selected="'+(y===selectedYear)+'">'+y+'</button>').join('');
@@ -3218,8 +3224,8 @@ customElements.whenDefined(OVERVIEW).then(install);
     // The published 2027 schedule remains available even if Pulselive
     // switches its current season to 2027 before publishing event entries.
     // Only verified Pulselive event IDs may be used for results requests.
-    const apiCalendar=selectedYear===backendYear&&Array.isArray(liveCalendar)?
-      liveCalendar:[];
+    const apiCalendar=selectedYear===backendYear&&
+      realEventsForYear(liveCalendar,selectedYear)?liveCalendar:[];
     const publishedFallback=selectedYear===2027&&!apiCalendar.length;
     const raw=publishedFallback?PUBLISHED_2027:apiCalendar;
     if(!Array.isArray(raw)||!raw.length){
@@ -3536,7 +3542,7 @@ customElements.whenDefined(OVERVIEW).then(install);
         const liveEntries=this._hass?.states?.[this._ids?.race]?.attributes?.season_calendar;
         const entries=id.startsWith('published-test-2027-')?
           PRESEASON_2027:selectedYear===2027&&
-          (selectedYear!==backendYear||!Array.isArray(liveEntries)||!liveEntries.length)?
+          (selectedYear!==backendYear||!realEventsForYear(liveEntries,selectedYear))?
           PUBLISHED_2027:liveEntries;
         const record=Array.isArray(entries)?entries.find(x=>String(x.id||'')===id):null;
         if(!record||!id)return;
