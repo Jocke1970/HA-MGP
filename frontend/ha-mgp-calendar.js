@@ -214,8 +214,10 @@
     // The published 2027 schedule remains available even if Pulselive
     // switches its current season to 2027 before publishing event entries.
     // Only verified Pulselive event IDs may be used for results requests.
-    const apiCalendar=selectedYear===backendYear&&
-      realEventsForYear(liveCalendar,selectedYear)?liveCalendar:[];
+    // Date-validated existing season data may remain useful while HA's
+    // season entity changes. Trust the events' actual year, not a stale
+    // or prematurely advanced backend-year label.
+    const apiCalendar=realEventsForYear(liveCalendar,selectedYear)?liveCalendar:[];
     const publishedFallback=selectedYear===2027&&!apiCalendar.length;
     const raw=publishedFallback?PUBLISHED_2027:apiCalendar;
     if(!Array.isArray(raw)||!raw.length){
@@ -533,7 +535,7 @@
         const entries=id.startsWith('published-test-2027-')&&
           (selectedYear===2026||selectedYear===2027)?
           PRESEASON_2027:selectedYear===2027&&
-          (selectedYear!==backendYear||!realEventsForYear(liveEntries,selectedYear))?
+          !realEventsForYear(liveEntries,selectedYear)?
           PUBLISHED_2027:liveEntries;
         const record=Array.isArray(entries)?entries.find(x=>String(x.id||'')===id):null;
         if(!record||!id)return;
