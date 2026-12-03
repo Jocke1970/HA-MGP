@@ -89,6 +89,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/Winner/,'correct event results displayed from Pulselive');
  assert.match(c.root.innerHTML,/Pole Rider/,'verified Q2 pole row displayed');
  assert.match(c.root.innerHTML,/Prispallen/,'podium uses explicit race result positions');
+ assert.match(src,/min-height:145px/,'podium winner has raised step');
  assert.match(c.root.innerHTML,/Snabbaste racevarv/,'explicit fastest race lap displayed');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
  assert.match(c.root.innerHTML,/<span>Sprint<b>/,'MotoGP shows sprint result tile');
