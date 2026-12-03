@@ -90,6 +90,11 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/Pole Rider/,'verified Q2 pole row displayed');
  assert.match(c.root.innerHTML,/Prispallen/,'podium uses explicit race result positions');
  assert.match(c.root.innerHTML,/mgp-season-timing-row/,'race uses live timing-style rows');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-timing-row')<
+   c.root.innerHTML.indexOf('Baninformation ·'),
+   'track details are below the results and do not interrupt podium, Pole or Sprint');
+ assert.match(c.root.innerHTML,/<details class="mgp-season-track-details">/,
+   'track information stays collapsed while viewing completed race results');
  assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),
    'podium is displayed above Pole and Sprint');
  assert.ok(c.root.innerHTML.indexOf('mgp-season-detail-grid')<c.root.innerHTML.indexOf('mgp-season-timing'),
