@@ -96,7 +96,7 @@ class FakeApi:
     async def async_get_classification(self, sid):
         self.classification_calls.append(sid)
         leader = sid+"-winner"
-        return {"classification": [
+        return {"fastest_lap": {"rider": {"full_name": "Fast Rider"}, "time": "1:29.100"} if sid.endswith("race") else None, "classification": [
             {"position": 1, "rider": {"full_name": leader}, "team": {"name": "Test"},
              "time": "1:30.111" if sid.endswith("q2") else "40:01.000", "points": 25},
             {"position": 2, "rider": {"full_name": "Rider 2"}, "time": "40:02.000"}
@@ -143,6 +143,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.result["categories"]["MotoGP"]["pole"],
                          {"rider": "gp-q2-winner", "time": "1:30.111", "session": "Q2"})
         self.assertEqual(c.result["categories"]["Moto2"]["race"][0]["rider"], "m2-race-winner")
+        self.assertEqual(c.result["categories"]["MotoGP"]["fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
         self.assertTrue(all(not x.endswith(("q1", "future")) for x in self.api.classification_calls))
         self.assertEqual(len(self.api.sessions_calls), 3)
         self.assertEqual(len(self.api.classification_calls), 9)

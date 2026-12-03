@@ -51,7 +51,7 @@ def _session_kind(session: dict[str, Any]) -> str:
 
 def _official_session(session: dict[str, Any]) -> bool:
     return str(session.get("status") or "").strip().upper() in {
-        "OFFICIAL", "FINISHED", "FINAL"
+        "OFFICIAL", "FINISHED", "FINAL", "COMPLETED"
     }
 
 
@@ -64,6 +64,22 @@ def _pick_sessions(sessions: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         if kind and kind not in chosen:
             chosen[kind] = session
     return chosen
+
+
+def _explicit_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
+    """Only publish a fastest race lap when supplied explicitly by Results."""
+    record = raw.get("fastest_lap") if isinstance(raw, dict) else None
+    if not isinstance(record, dict):
+        return None
+    rider = record.get("rider")
+    rider_name = (
+        rider.get("full_name") if isinstance(rider, dict)
+        else rider if isinstance(rider, str) else None
+    )
+    time = record.get("time") or record.get("lap_time")
+    if not isinstance(rider_name, str) or not rider_name.strip() or not isinstance(time, str) or not time.strip():
+        return None
+    return {"rider": rider_name[:100], "time": time[:40]}
 
 
 def _session_rows(raw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -116,6 +132,8 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
                 output["pole"] = {"rider": first["rider"], "time": first["time"], "session": "Q2"}
         else:
             output[kind] = rows
+            if kind == "race":
+                output["fastest_lap"] = _explicit_fastest_lap(response)
     return output
 
 
