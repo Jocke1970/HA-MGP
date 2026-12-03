@@ -100,6 +100,11 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  c._click({target:clickTarget('data-mgp-season-year','2027')});
  assert.match(c.root.innerHTML,/Tävlingskalender 2027/,'2027 is selectable');
  assert.match(c.root.innerHTML,/22 GP/,'FIM has 22 official 2027 rounds');
+ assert.match(c.root.innerHTML,/Försäsongstester 2027 \(7\)/,'Valencia and six 2027 test dates are shown separately');
+ assert.match(c.root.innerHTML,/Valencia Test/,'2026 Valencia test belongs to 2027 preseason');
+ assert.match(c.root.innerHTML,/Jerez Private Test/,'Moto2 private test is differentiated');
+ assert.match(c.root.innerHTML,/data-mgp-season-event="published-test-2027-01"/,'test has display-only ID');
+ assert.match(c.root.innerHTML,/Moto3 · Officiellt test/,'test class is visible');
  assert.doesNotMatch(c.root.innerHTML,/mgp-season-next-layout/,
    'future season has no next-GP hero card');
  assert.match(c.root.innerHTML,/data-mgp-season-event="published-2027-01"/,
@@ -109,6 +114,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
 
  assert.match(c.root.innerHTML,/Buenos Aires/,'Argentina 2027 location shown');
  assert.match(c.root.innerHTML,/Adelaide Street Circuit/,'Australia 2027 venue shown');
+ c._click({target:clickTarget('data-mgp-season-event','published-test-2027-01')});
+ assert.match(c.root.innerHTML,/Testsessioner ger inga VM-poäng/,'test details never show GP pole/race results');
+ assert.equal(calls,1,'test display IDs never reach results websocket');
+ c._click({target:clickTarget('data-mgp-season-close','')});
  c._click({target:clickTarget('data-mgp-season-event','published-2027-21')});
  assert.match(c.root.innerHTML,/Houseofsloth/,'Adelaide artwork credited');
  assert.match(c.root.innerHTML,/CC BY 4\.0/,'Adelaide license linked');
