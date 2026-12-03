@@ -3171,13 +3171,13 @@ customElements.whenDefined(OVERVIEW).then(install);
     .mgp-season-results-tabs button[aria-selected=true]{border-color:var(--primary-color,#039be5);background:rgba(0,153,220,.12)}
     .mgp-season-pole-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d32f2f;margin-left:5px;vertical-align:middle}.mgp-season-pole-dot[data-status=partial]{background:#e0a000}.mgp-season-pole-dot[data-status=verified]{background:#2e9c4b}\n    .mgp-season-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:17px 0}
     .mgp-season-podium>div{min-width:0;text-align:center;border-radius:12px 12px 8px 8px;padding:12px 6px;background:var(--secondary-background-color,rgba(120,120,120,.09));border:1px solid var(--divider-color,#ddd)}
-    .mgp-season-podium .podium-first{background:rgba(218,165,32,.16);border-color:rgba(218,165,32,.5);padding-top:27px}
-    .mgp-season-podium .podium-second{padding-top:15px}
-    .mgp-season-podium .podium-third{padding-top:9px}
-    .mgp-season-podium .place{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
+    .mgp-season-podium .podium-first{background:linear-gradient(180deg,rgba(218,165,32,.20),rgba(218,165,32,.08));border-color:rgba(218,165,32,.7);padding-top:27px;min-height:145px}
+    .mgp-season-podium .podium-second{padding-top:15px;min-height:121px;background:linear-gradient(180deg,rgba(180,190,205,.18),rgba(180,190,205,.05))}
+    .mgp-season-podium .podium-third{padding-top:9px;min-height:106px;background:linear-gradient(180deg,rgba(179,112,62,.18),rgba(179,112,62,.05))}
+    .mgp-season-podium .place{display:block;font-size:22px;font-weight:900;margin-bottom:6px}.mgp-season-podium>div{box-sizing:border-box;box-shadow:0 6px 16px rgba(0,0,0,.08);position:relative}
     .mgp-season-podium .rider{display:block;font-size:12px;font-weight:850;overflow-wrap:anywhere}
     .mgp-season-podium .team{display:block;font-size:10px;color:var(--secondary-text-color);margin-top:5px;overflow-wrap:anywhere}
-    .mgp-season-podium .pts{display:block;font-size:11px;font-weight:800;margin-top:8px}
+    .mgp-season-podium .pts{display:block;font-size:11px;font-weight:800;margin-top:8px}.mgp-season-standings-unavailable{margin:12px 13px;padding:10px;border:1px dashed var(--divider-color,#aaa);border-radius:8px}
     .mgp-season-standings{margin:12px 13px;border:1px solid var(--divider-color,#ddd);border-radius:11px;padding:0 12px 12px}
     .mgp-season-standings summary{cursor:pointer;font-weight:850;font-size:13px;padding:12px 0}
     .mgp-season-standings table{width:100%;border-collapse:collapse;font-size:12px}
@@ -3416,10 +3416,10 @@ customElements.whenDefined(OVERVIEW).then(install);
         !source?'<p class="mgp-season-detail-note">Välj ett avslutat GP för att hämta resultaten.</p>':
         '<div class="mgp-season-detail-grid"><span>Pole (Q2) <i class="mgp-season-pole-dot" data-status="'+
           (pole?.rider&&pole?.time&&pole?.session==='Q2'?'verified':pole?.rider||pole?.time?'partial':'missing')+
-          '" aria-label="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Ej verifierat kval')+
-          '" title="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Ej verifierat kval')+
+          '" aria-label="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
+          '" title="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
           '"></i><b>'+
-          (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvalresultat saknas i hämtningen')+'</b></span>'+
+          (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
           (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b></span>':'')+
           fastestHtml+'</div>'+podiumHtml+
         (raceRows?'<h4>Raceresultat · '+selectedClass+'</h4><table class="mgp-season-results"><thead><tr><th>Plac.</th><th>Förare</th><th>Tid / status</th><th>Poäng</th></tr></thead><tbody>'+
@@ -3446,9 +3446,13 @@ customElements.whenDefined(OVERVIEW).then(install);
       '<small>'+entries.length+' GP</small></div></header>'+
       (()=>{
         const available=states['sensor.motogp_rider_standings']?.attributes?.standings_by_category;
-        const standings=selectedYear===backendYear&&Array.isArray(available?.MotoGP)?available.MotoGP:[];
+        const standings=selectedYear===backendYear&&Array.isArray(available?.MotoGP)?available.MotoGP:
+          selectedYear===backendYear&&Array.isArray(states['sensor.motogp_rider_standings']?.attributes?.standings)?
+          states['sensor.motogp_rider_standings'].attributes.standings:[];
         const safe=typeof card._spoiler==='function'&&!card._spoiler();
-        if(!safe||!standings.length)return '';
+        if(!safe)return '';
+        if(!standings.length)return '<p class="mgp-season-detail-note mgp-season-standings-unavailable">🏆 VM-ställning '+selectedYear+
+          ' är inte tillgänglig i Home Assistant. Kontrollera sensorn för förarställning och dess attribut.</p>';
         return '<details class="mgp-season-standings" open><summary>🏆 VM-ställning · '+selectedYear+
           ' · MotoGP</summary><table><tbody>'+standings.slice(0,12).map(r=>
             '<tr><td>'+esc(r.position??'—')+'</td><td>'+esc(r.rider||'—')+
