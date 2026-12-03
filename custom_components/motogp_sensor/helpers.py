@@ -33,6 +33,9 @@ def _dict_get(data: Any) -> dict[str, Any]:
 def parse_live_timing(payload: dict[str, Any]) -> dict[str, Any]:
     """Extract the useful bits from a live timing payload."""
     head = _dict_get(payload.get("head"))
+    # Broadcast event metadata is a distinct identity namespace from both
+    # timing gateway numeric IDs and Results API UUIDs. Keep all separate.
+    event_meta = _dict_get(payload.get("event"))
     riders_raw = _dict_get(payload.get("rider"))
 
     riders: list[dict[str, Any]] = []
@@ -85,6 +88,9 @@ def parse_live_timing(payload: dict[str, Any]) -> dict[str, Any]:
         "circuit_name": head.get("circuit_name") or "",
         "event_name": head.get("event_tv_name") or "",
         "event_shortname": head.get("event_shortname") or "",
+        "event_kind": str(event_meta.get("kind") or "").upper(),
+        "event_season": event_meta.get("season"),
+        "broadcast_event_id": event_meta.get("id") or "",
         "num_laps": head.get("num_laps"),
         "remaining": head.get("remaining") or "0",
         "riders": riders,
