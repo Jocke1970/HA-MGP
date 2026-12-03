@@ -68,7 +68,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
    assert.equal(payload.event_id,'arg-id');
    return {event_id:'arg-id',source:'pulselive_results',categories:{
      MotoGP:{pole:{rider:'Pole Rider',time:"1:35.010",session:'Q2'},
-       race:[{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20},{position:3,rider:'Third',points:16}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[]}}};
+       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[]}}};
  };
  const clickTarget=(attribute,value)=>({
    closest:selector=>selector==='['+attribute+']'?
@@ -89,7 +89,22 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/Winner/,'correct event results displayed from Pulselive');
  assert.match(c.root.innerHTML,/Pole Rider/,'verified Q2 pole row displayed');
  assert.match(c.root.innerHTML,/Prispallen/,'podium uses explicit race result positions');
- assert.match(src,/min-height:145px/,'podium winner has raised step');
+ assert.match(c.root.innerHTML,/mgp-season-timing-row/,'race uses live timing-style rows');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),
+   'podium is displayed above Pole and Sprint');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-detail-grid')<c.root.innerHTML.indexOf('mgp-season-timing'),
+   'Pole and Sprint are above the race classification');
+ for(const [rank,rider] of [[1,'Winner'],[2,'Second'],[3,'Third']]){
+   const podiumTag=c.root.innerHTML.match(new RegExp('<div class="mgp-podium-card" data-mgp-podium-rank="'+rank+'" data-mgp-podium-rider="([^"]+)"'));
+   assert.ok(podiumTag,'podium entry exists for rank '+rank);
+   assert.equal(podiumTag[1],rider,'podium matches classification rank '+rank);
+   assert.match(c.root.innerHTML,new RegExp('data-rank="'+rank+'"[^>]*>[^]*?'+rider),
+     'timing table matches rank '+rank);
+ }
+ assert.ok(c.root.innerHTML.indexOf('data-rank="1"')<c.root.innerHTML.indexOf('data-rank="2"'),
+   'race classification is sorted by rank even when source response is not');
+
+ assert.match(src,/min-height:152px/,'podium winner has raised step');
  assert.match(c.root.innerHTML,/Snabbaste racevarv/,'explicit fastest race lap displayed');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
  assert.match(c.root.innerHTML,/<span>Sprint<b>/,'MotoGP shows sprint result tile');
