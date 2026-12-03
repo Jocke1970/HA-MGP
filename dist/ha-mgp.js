@@ -3169,7 +3169,21 @@ customElements.whenDefined(OVERVIEW).then(install);
     .mgp-season-results-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
     .mgp-season-results-tabs button{border:1px solid var(--divider-color,#ddd);border-radius:9px;background:transparent;color:inherit;padding:8px 12px;cursor:pointer;font:inherit}
     .mgp-season-results-tabs button[aria-selected=true]{border-color:var(--primary-color,#039be5);background:rgba(0,153,220,.12)}
-    .mgp-season-pole-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d32f2f;margin-left:5px;vertical-align:middle}.mgp-season-pole-dot[data-status=partial]{background:#e0a000}.mgp-season-pole-dot[data-status=verified]{background:#2e9c4b}\n    .mgp-season-results{width:100%;border-collapse:collapse;font-size:12px}
+    .mgp-season-pole-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d32f2f;margin-left:5px;vertical-align:middle}.mgp-season-pole-dot[data-status=partial]{background:#e0a000}.mgp-season-pole-dot[data-status=verified]{background:#2e9c4b}\n    .mgp-season-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:17px 0}
+    .mgp-season-podium>div{min-width:0;text-align:center;border-radius:12px 12px 8px 8px;padding:12px 6px;background:var(--secondary-background-color,rgba(120,120,120,.09));border:1px solid var(--divider-color,#ddd)}
+    .mgp-season-podium .podium-first{background:rgba(218,165,32,.16);border-color:rgba(218,165,32,.5);padding-top:27px}
+    .mgp-season-podium .podium-second{padding-top:15px}
+    .mgp-season-podium .podium-third{padding-top:9px}
+    .mgp-season-podium .place{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
+    .mgp-season-podium .rider{display:block;font-size:12px;font-weight:850;overflow-wrap:anywhere}
+    .mgp-season-podium .team{display:block;font-size:10px;color:var(--secondary-text-color);margin-top:5px;overflow-wrap:anywhere}
+    .mgp-season-podium .pts{display:block;font-size:11px;font-weight:800;margin-top:8px}
+    .mgp-season-standings{margin:12px 13px;border:1px solid var(--divider-color,#ddd);border-radius:11px;padding:0 12px 12px}
+    .mgp-season-standings summary{cursor:pointer;font-weight:850;font-size:13px;padding:12px 0}
+    .mgp-season-standings table{width:100%;border-collapse:collapse;font-size:12px}
+    .mgp-season-standings td{padding:7px 4px;border-bottom:1px solid var(--divider-color,#ddd)}
+    .mgp-season-standings td:last-child{text-align:right;font-weight:800}
+    .mgp-season-results{width:100%;border-collapse:collapse;font-size:12px}
     .mgp-season-results td,.mgp-season-results th{padding:7px 5px;text-align:left;border-bottom:1px solid var(--divider-color,#ddd)}
     .mgp-season-detail-note{font-size:12px;color:var(--secondary-text-color);margin:12px 0}
     .mgp-season-event.is-next{border-color:#e10600}
@@ -3372,7 +3386,19 @@ customElements.whenDefined(OVERVIEW).then(install);
       const results=Array.isArray(group?.race)?group.race:[];
       const sprint=Array.isArray(group?.sprint)?group.sprint:[];
       const raceRows=results.slice(0,40).map(r=>
-        '<tr><td>'+esc(r.position??'—')+'</td><td>'+esc(r.rider||'—')+'</td><td>'+esc(r.time||r.gap||r.status||'—')+'</td></tr>').join('');
+        '<tr><td>'+esc(r.position??'—')+'</td><td>'+esc(r.rider||'—')+'</td><td>'+esc(r.time||r.gap||r.status||'—')+'</td><td>'+esc(r.points??'—')+'</td></tr>').join('');
+      const podium=results.filter(r=>[1,2,3].includes(Number(r.position)));
+      const podiumHtml=podium.length===3&&new Set(podium.map(r=>Number(r.position))).size===3?
+        '<div class="mgp-season-podium" aria-label="Prispallen">'+[2,1,3].map(place=>{
+          const r=podium.find(item=>Number(item.position)===place);
+          return '<div class="podium-'+(place===1?'first':place===2?'second':'third')+'"><span class="place">'+
+            (place===1?'🥇':place===2?'🥈':'🥉')+' '+place+'</span><span class="rider">'+esc(r.rider||'—')+
+            '</span><span class="team">'+esc(r.team||'')+'</span><span class="pts">'+
+            (r.points==null?'':esc(r.points)+' p')+'</span></div>';
+        }).join('')+'</div>':'';
+      const fastest=group?.fastest_lap;
+      const fastestHtml=fastest?.rider&&fastest?.time?
+        '<span>Snabbaste racevarv<b>'+esc(fastest.rider+' · '+fastest.time)+'</b></span>':'';
       const resultsHtml=selected.test?
         '<p class="mgp-season-detail-note">Testsessioner ger inga VM-poäng. '+
         'Livetiming och resultat kopplas in först när motsvarande Pulselive-ID är verifierade. '+
@@ -3393,9 +3419,10 @@ customElements.whenDefined(OVERVIEW).then(install);
           '" aria-label="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Ej verifierat kval')+
           '" title="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Ej verifierat kval')+
           '"></i><b>'+
-          (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Ej verifierat kval')+'</b></span>'+
-          (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b></span>':'')+'</div>'+
-        (raceRows?'<h4>Raceresultat · '+selectedClass+'</h4><table class="mgp-season-results"><thead><tr><th>Plac.</th><th>Förare</th><th>Tid / status</th></tr></thead><tbody>'+
+          (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvalresultat saknas i hämtningen')+'</b></span>'+
+          (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b></span>':'')+
+          fastestHtml+'</div>'+podiumHtml+
+        (raceRows?'<h4>Raceresultat · '+selectedClass+'</h4><table class="mgp-season-results"><thead><tr><th>Plac.</th><th>Förare</th><th>Tid / status</th><th>Poäng</th></tr></thead><tbody>'+
           raceRows+'</tbody></table>':
           '<p class="mgp-season-detail-note">Inget verifierat raceresultat för denna klass.</p>')+
         '<p class="mgp-season-detail-note">Källa: MotoGP Pulselive Results API · ingen egen varvtidsdatabas.</p>');
@@ -3417,6 +3444,17 @@ customElements.whenDefined(OVERVIEW).then(install);
       '<div class="mgp-season-years" role="tablist" aria-label="Säsong">'+
       yearButtons(years,selectedYear)+
       '<small>'+entries.length+' GP</small></div></header>'+
+      (()=>{
+        const available=states['sensor.motogp_rider_standings']?.attributes?.standings_by_category;
+        const standings=selectedYear===backendYear&&Array.isArray(available?.MotoGP)?available.MotoGP:[];
+        const safe=typeof card._spoiler==='function'&&!card._spoiler();
+        if(!safe||!standings.length)return '';
+        return '<details class="mgp-season-standings" open><summary>🏆 VM-ställning · '+selectedYear+
+          ' · MotoGP</summary><table><tbody>'+standings.slice(0,12).map(r=>
+            '<tr><td>'+esc(r.position??'—')+'</td><td>'+esc(r.rider||'—')+
+            '</td><td>'+esc(r.points??'—')+' p</td></tr>').join('')+
+          '</tbody></table><small>Källa: Pulselive · säsongens förarställning</small></details>';
+      })()+
       (isProvisional?'<div class="mgp-season-provisional">Preliminär FIM-kalender 2027, publicerad 25 september 2026. Tider och datum kan ändras.</div>':'')+
       (tests.length?'<details class="mgp-season-tests" open><summary>🧪 Försäsongstester 2027 ('+tests.length+')</summary>'+
         '<div class="mgp-season-list">'+tests.map(e=>cardHtml(e,dateKey(e.end)<today)).join('')+'</div>'+
