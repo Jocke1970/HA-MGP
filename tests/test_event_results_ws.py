@@ -171,6 +171,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(selected["race"]["id"], "good")
         self.assertNotIn("sprint", selected)
 
+    def test_qualifying_two_provider_labels(self):
+        for name in ("Q2", "Qualifying 2", "Qualifying 2nd"):
+            with self.subTest(name=name):
+                chosen = WS._pick_sessions([{"id":"q2","type":"QUALIFYING","name":name,"status":"OFFICIAL"}])
+                self.assertIn("q2", chosen)
+        self.assertNotIn("q2", WS._pick_sessions([{"id":"q1","type":"Q","number":1,"name":"Qualifying 1","status":"OFFICIAL"}]))
+
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
         self.assertEqual(self.call().error, "not_available")
