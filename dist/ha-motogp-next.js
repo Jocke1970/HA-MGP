@@ -3320,7 +3320,7 @@ customElements.whenDefined(OVERVIEW).then(install);
     // The highlighted GP is already represented in the hero: never repeat it.
     // A future-season preview is a calendar, not the currently active GP.
     // Show every round including R1 as an ordinary clickable tile.
-    const futurePreview=selectedYear>now.getFullYear()||selectedYear>backendYear;
+    const futurePreview=publishedFallback||selectedYear>now.getFullYear()||selectedYear>backendYear;
     const upcoming=future.filter(e=>futurePreview||e!==next).map(e=>cardHtml(e,false)).join('');
     // Display completed GPs newest-first, preserving original round numbering.
     const previous=[...past].reverse().map(e=>cardHtml(e,true)).join('');
