@@ -342,6 +342,63 @@ class Tests(unittest.TestCase):
         self.assertIsNone(WS._official_record_fastest_lap(data))
         self.assertIsNone(WS._session_fastest_lap(data))
 
+    def test_sprint_pdf_fallback_on_verified_session_only(self):
+        class OfficialPdfApi(FakeApi):
+            def __init__(self):
+                super().__init__()
+                self.pdf_urls = []
+
+            async def async_get_classification(self, sid):
+                payload = await super().async_get_classification(sid)
+                payload.pop("fastest_lap", None)
+                return payload
+
+            async def async_get_official_pdf(self, url):
+                self.pdf_urls.append(url)
+                return b"%PDF-1.0 stub for mocked parser"
+
+        self.api = OfficialPdfApi()
+        self.co.api = self.api
+        original = WS.parse_sprint_fastest_pdf
+        WS.parse_sprint_fastest_pdf = lambda content: {
+            "rider": "Marco BEZZECCHI", "time": "01:28.888",
+            "lap": 2, "source": "official_sprint_classification_pdf"
+        }
+        try:
+            result = self.call()
+            self.assertIsNone(result.error)
+            # Fake session metadata only links Analysis, not Classification.
+            # No URL should be guessed from another PDF's path.
+            for group in result.result["categories"].values():
+                self.assertIsNone(group["sprint_fastest_lap"])
+            self.assertEqual(self.api.pdf_urls, [])
+        finally:
+            WS.parse_sprint_fastest_pdf = original
+
+        class LinkedOfficialPdfApi(OfficialPdfApi):
+            async def async_get_sessions(self, eid, cid):
+                rows = await super().async_get_sessions(eid, cid)
+                for row in rows:
+                    if row.get("type") == "SPR":
+                        row["session_files"]["classification"] = {
+                            "url": "https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Classification.pdf"
+                        }
+                return rows
+
+        self.api = LinkedOfficialPdfApi()
+        self.co.api = self.api
+        WS.parse_sprint_fastest_pdf = lambda content: {
+            "rider": "Marco BEZZECCHI", "time": "01:28.888",
+            "lap": 2, "source": "official_sprint_classification_pdf"
+        }
+        try:
+            result = self.call()
+            self.assertIsNone(result.error)
+            self.assertEqual(result.result["categories"]["MotoGP"]["sprint_fastest_lap"]["time"], "01:28.888")
+            self.assertEqual(len(self.api.pdf_urls), 3)  # one per classified category fixture
+        finally:
+            WS.parse_sprint_fastest_pdf = original
+
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
         self.assertEqual(self.call().error, "not_available")
