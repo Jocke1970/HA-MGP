@@ -183,6 +183,32 @@ class MotogpApiClient:
             if isinstance(item, dict)
         ]
 
+    async def async_get_official_pdf(self, url: str) -> bytes:
+        """Fetch a single allowlisted official PDF, in memory, on demand.
+
+        The caller must pass a URL checked against official session metadata.
+        Never follow redirects, cache on disk, or fetch arbitrary client URLs.
+        """
+        from .historical_timing_source import classification_pdf_from_session
+        if classification_pdf_from_session({
+            "session_files": {"classification": {"url": url}}
+        }) != url:
+            raise MotogpApiError("Official PDF URL is not allowed")
+        try:
+            async with self._session.get(
+                url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf"},
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                allow_redirects=False,
+            ) as response:
+                if response.status != 200:
+                    raise MotogpApiError(f"Official PDF returned HTTP {response.status}")
+                result = await response.content.read(1500001)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise MotogpApiError("Official PDF fetch failed") from err
+        if len(result) > 1500000 or not result.startswith(b"%PDF"):
+            raise MotogpApiError("Invalid or oversized official PDF")
+        return result
+
     async def async_get_classification(self, session_uuid: str) -> dict[str, Any]:
         """Return the classification of a session."""
         url = PULSELIVE_SESSION_CLASSIFICATION_URL.format(uuid=session_uuid)
