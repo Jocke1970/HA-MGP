@@ -90,6 +90,14 @@ def probe_valencia_fastest_shapes(events, categories):
             best_str=[x for x in raw_laps if isinstance(x,str) and x]
             records=data.get("records")
             if isinstance(records,list):
+                for rec in records[:10]:
+                    if isinstance(rec,dict) and str(rec.get("type")) in ("fastestLap","bestLap"):
+                        rider=rec.get("rider")
+                        print(f"VALENCIA RECORD DETAIL: class={cls} session={kind} "
+                              f"type={rec.get('type')} "
+                              f"rider={rider.get('full_name') if isinstance(rider,dict) else type(rider).__name__} "
+                              f"bestLap={repr(rec.get('bestLap'))[:140]} "
+                              f"year={repr(rec.get('year'))} new={repr(rec.get('isNewRecord'))}",flush=True)
                 print(f"VALENCIA RECORDS: class={cls} session={kind} count={len(records)} "
                       f"entries={[(str(rec.get('type') or rec.get('name') or rec.get('record_type') or '')[:60], list(rec)[:20]) for rec in records[:12] if isinstance(rec,dict)]}",flush=True)
             row_keys=list(rows[0]) if rows and isinstance(rows[0],dict) else []
