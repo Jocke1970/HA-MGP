@@ -5,6 +5,7 @@ Use verified Results session metadata; never guess PDF URLs. Parse on demand,
 expose only aggregate validation, and do not persist document bytes or laps.
 """
 from io import BytesIO
+from pypdf import PdfReader
 import importlib.util
 import json
 from pathlib import Path
@@ -122,5 +123,20 @@ else:
               "p1_keys":list(p1)[:25]
             },flush=True)
             print("MISANO Q2 rider_samples",list(sorted(set(x["rider"] for x in laps)))[:20],flush=True)
+            for item in sorted(laps,key=lambda v: float(v["lap_time"].split(":")[0])*60+float(v["lap_time"].split(":")[1]))[:12]:
+                print("MISANO Q2 FAST ROW",item["rider"],"lap",item["lap"],
+                      item["lap_time"],item["sectors"],flush=True)
+            pdf=PdfReader(BytesIO(raw))
+            for pno,page in enumerate(pdf.pages):
+                for line in (page.extract_text(extraction_mode="layout") or "").splitlines():
+                    if ("1'28.554" in line or "1'29.982" in line or
+                        "CANCELLED" in line.upper() or "CANCEL" in line.upper()):
+                        print("MISANO Q2 PDF LAYOUT",pno,repr(line[:210]),flush=True)
+            for pno,page in enumerate(pdf.pages):
+                fr=pdf_parser._read_fragments(page)
+                for idx,(x,y,val) in enumerate(fr):
+                    if "1'28.554" in val:
+                        print("MISANO Q2 RAW FRAG",pno,idx,fr[max(idx-3,0):idx+12],flush=True)
+
         else:
             print("MISANO Q2 no verified Analysis PDF",flush=True)
