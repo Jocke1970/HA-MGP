@@ -114,7 +114,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.ok(c.root.innerHTML.indexOf('mgp-season-fastest')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),'race fastest lap precedes Pole and Sprint');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
  assert.match(c.root.innerHTML,/Sprint Ace · 1:31.123/,'explicit fastest sprint lap is rendered');
- assert.match(c.root.innerHTML,/Officiell sprintanalys \\(PDF\\)/,'verified official Analysis PDF source link is offered');
+ assert.ok(c.root.innerHTML.includes('Officiell sprintanalys (PDF)'),'verified official Analysis PDF source link is offered');
  assert.match(c.root.innerHTML,/data-status="verified" aria-label="Verifierat kval"/,'official Q2 pole gets green status');
  c._click({target:clickTarget('data-mgp-season-category','Moto2')});
  assert.match(c.root.innerHTML,/Inget verifierat raceresultat/,'missing category never borrows MotoGP');
