@@ -130,12 +130,33 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
         if kind == "q2":
             # A verified P1 from official Q2, not a separately estimated lap.
             first = next((r for r in rows if str(r["position"]) == "1"), None)
-            if first and first.get("time"):
-                output["pole"] = {"rider": first["rider"], "time": first["time"], "session": "Q2"}
+            if first:
+                # The provider may expose qualifying lap time under an
+                # explicit best-lap field instead of a race-duration field.
+                # Only use a value from the actual classified P1 rider.
+                raw_first = next((
+                    entry for entry in response.get("classification", [])
+                    if isinstance(entry, dict) and str(entry.get("position")) == "1"
+                ), None)
+                raw_lap = (
+                    raw_first.get("best_lap") or raw_first.get("best_time") or
+                    raw_first.get("lap_time")
+                ) if isinstance(raw_first, dict) else None
+                if isinstance(raw_lap, dict):
+                    raw_lap = raw_lap.get("time") or raw_lap.get("lap_time")
+                time = first.get("time") or (
+                    raw_lap.strip() if isinstance(raw_lap, str) else ""
+                )
+                if first.get("rider") and isinstance(time, str) and time.strip():
+                    output["pole"] = {
+                        "rider": first["rider"], "time": time[:40], "session": "Q2"
+                    }
         else:
             output[kind] = rows
             if kind == "race":
                 output["fastest_lap"] = _explicit_fastest_lap(response)
+            elif kind == "sprint":
+                output["sprint_fastest_lap"] = _explicit_fastest_lap(response)
     return output
 
 
