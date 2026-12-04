@@ -61,3 +61,21 @@ def analysis_pdf_from_session(session: dict[str, Any]) -> str | None:
             if result:
                 return result
     return None
+
+
+def classification_pdf_from_session(session: dict[str, Any]) -> str | None:
+    """Return only the official Classification PDF linked by this session."""
+    if not isinstance(session, dict):
+        return None
+    files = session.get("session_files")
+    if not isinstance(files, dict):
+        return None
+    item = files.get("classification")
+    url = item.get("url") if isinstance(item, dict) else None
+    if not isinstance(url, str) or not url.endswith("/Classification.pdf"):
+        return None
+    # Reuse the same host/URL safety rules as Analysis.
+    # The path suffix is the only intentional difference.
+    return (url if _official_analysis_url(
+        url[:-len("Classification.pdf")] + "Analysis.pdf"
+    ) else None)
