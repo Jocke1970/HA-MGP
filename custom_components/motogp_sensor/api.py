@@ -189,10 +189,16 @@ class MotogpApiClient:
         The caller must pass a URL checked against official session metadata.
         Never follow redirects, cache on disk, or fetch arbitrary client URLs.
         """
-        from .historical_timing_source import classification_pdf_from_session
-        if classification_pdf_from_session({
+        from .historical_timing_source import (
+            analysis_pdf_from_session, classification_pdf_from_session
+        )
+        verified_classification = classification_pdf_from_session({
             "session_files": {"classification": {"url": url}}
-        }) != url:
+        })
+        verified_analysis = analysis_pdf_from_session({
+            "session_files": {"analysis": {"url": url}}
+        })
+        if url not in (verified_classification, verified_analysis):
             raise MotogpApiError("Official PDF URL is not allowed")
         try:
             async with self._session.get(
