@@ -3162,6 +3162,23 @@ customElements.whenDefined(OVERVIEW).then(install);
     .mgp-season-fastest{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:12px;padding:8px 11px;background:var(--secondary-background-color,rgba(127,127,127,.06));border-radius:8px}
     .mgp-season-fastest strong{font-weight:850;font-variant-numeric:tabular-nums}
     .mgp-season-fastest-missing small{color:var(--secondary-text-color);font-size:11px}
+    .mgp-lap-comparison{min-width:0;border:1px solid var(--divider-color,#ddd);border-radius:10px;overflow:hidden}
+    .mgp-lap-comparison>summary{list-style:none;padding:9px;display:block;cursor:pointer}
+    .mgp-lap-comparison>summary::-webkit-details-marker{display:none}
+    .mgp-lap-comparison>summary:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:-2px}
+    .mgp-lap-comparison-head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .mgp-lap-half{display:grid;gap:4px;min-width:0}
+    .mgp-lap-half span,.mgp-lap-half small{font-size:11px;color:var(--secondary-text-color);overflow-wrap:anywhere}
+    .mgp-lap-half strong{font-size:15px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    .mgp-lap-hint{display:block;color:var(--secondary-text-color);font-size:11px;margin-top:8px}
+    .mgp-lap-comparison[open] .mgp-lap-hint{display:none}
+    .mgp-lap-sectors{border-top:1px solid var(--divider-color,#ddd);padding:10px;display:grid;gap:6px}
+    .mgp-lap-sector{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;font-size:12px}
+    .mgp-lap-sector>strong{font-variant-numeric:tabular-nums}
+    .mgp-lap-source{font-size:11px;color:var(--secondary-text-color)}
+    .mgp-season-detail-grid .mgp-lap-comparison{margin-top:7px}
+    @container (max-width:470px){.mgp-lap-half strong{font-size:13px}.mgp-lap-comparison-head{gap:6px}}
+
     .mgp-season-track-details{margin:18px 0 0;padding:12px;border:1px solid var(--divider-color,#ddd);border-radius:10px}
     .mgp-season-track-details>summary{cursor:pointer;font-size:13px;font-weight:800}
     .mgp-season-header-close{flex:0 0 auto;border:1px solid var(--divider-color,#ddd);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:inherit;width:34px;height:34px}
@@ -3454,11 +3471,46 @@ customElements.whenDefined(OVERVIEW).then(install);
         if(d.reason==='classification_missing')return 'Klassificeringen saknas';
         return d.reason==='lap_available'?'Varvtidsdata hittad, men kunde inte visas':'';
       };
-      const raceMissing=!fastest?.rider||!fastest?.time;
-      const fastestHtml=!raceMissing?
-        '<div class="mgp-season-fastest"><span>⏱️ Snabbaste racevarv</span><strong>'+esc(fastest.rider+' · '+fastest.time)+'</strong></div>':
-        (lapReason(group?.lap_diagnostics?.race)?
-          '<div class="mgp-season-fastest mgp-season-fastest-missing"><span>⏱️ Snabbaste racevarv</span><small>'+esc(lapReason(group.lap_diagnostics.race))+'</small></div>':'');
+      // Only a verified Analysis adapter may supply four sector rows.
+      const idealLap=kind=>{
+        const item=group?.theoretical_laps?.[kind];
+        if(!item||item.available!==true||!Array.isArray(item.sectors)||
+            item.sectors.length!==4||!/^\d+:\d{2}\.\d{3}$/.test(String(item.theoretical_time||'')))return null;
+        if(!item.sectors.every((part,i)=>part&&Number(part.sector)===i+1&&
+            typeof part.rider==='string'&&part.rider.trim()&&
+            typeof part.time==='string'&&/^\d+(?::\d{2})?\.\d{3}$/.test(part.time)))return null;
+        return item;
+      };
+      const lapCompare=(kind,actual,missingReason)=>{
+        const ideal=idealLap(kind);
+        const known=actual?.rider&&actual?.time;
+        const sectors=ideal?ideal.sectors.map(part=>
+          '<div class="mgp-lap-sector"><b>S'+esc(part.sector)+'</b><span>'+esc(part.rider)+
+          (Number.isInteger(part.lap)?' · varv '+esc(part.lap):'')+'</span><strong>'+
+          esc(part.time)+'</strong></div>').join(''):'';
+        const gap=ideal&&Number.isFinite(ideal.gap_to_actual_ms)&&ideal.gap_to_actual_ms>=0?
+          '−'+(ideal.gap_to_actual_ms/1000).toFixed(3)+' s mot faktiskt varv':'';
+        const label=kind==='q2'?'kvalvarv':kind==='sprint'?'sprintvarv':'racevarv';
+        return '<details class="mgp-lap-comparison" data-mgp-lap-session="'+kind+'">'+
+          '<summary aria-label="Visa bästa sektortider för '+label+'">'+
+          '<div class="mgp-lap-comparison-head">'+
+          '<div class="mgp-lap-half"><span>⏱️ Snabbaste '+label+'</span>'+
+          '<strong>'+(known?esc(actual.time):'Ej tillgänglig')+'</strong>'+
+          '<small>'+(known?esc(actual.rider):esc(missingReason||'Källdata saknas'))+'</small></div>'+
+          '<div class="mgp-lap-half"><span>🧮 Teoretiskt snabbast</span>'+
+          '<strong>'+(ideal?esc(ideal.theoretical_time):'Ej tillgänglig')+'</strong>'+
+          '<small>'+esc(gap||'Sektordata saknas')+'</small></div></div>'+
+          '<span class="mgp-lap-hint">Visa bästa sektortider ▾</span></summary>'+
+          '<div class="mgp-lap-sectors">'+(sectors||
+            '<span class="mgp-lap-source">Ingen verifierad sektoranalys för denna session.</span>')+
+          (ideal?'<span class="mgp-lap-source">Teoretisk tid = S1 + S2 + S3 + S4 · ej officiellt varvrekord</span>':'')+
+          '</div></details>';
+      };
+      const fastestHtml=lapCompare('race',fastest,lapReason(group?.lap_diagnostics?.race));
+      const poleHtml=lapCompare('q2',
+        pole?.session==='Q2'?pole:null,'Kvaldata saknas i integrationens hämtning');
+      const sprintHtml=lapCompare('sprint',group?.sprint_fastest_lap,
+        lapReason(group?.lap_diagnostics?.sprint));
       const resultsHtml=selected.test?
         '<p class="mgp-season-detail-note">Testsessioner ger inga VM-poäng. '+
         'Livetiming och resultat kopplas in först när motsvarande Pulselive-ID är verifierade. '+
@@ -3474,14 +3526,11 @@ customElements.whenDefined(OVERVIEW).then(install);
           (pole?.rider&&pole?.time&&pole?.session==='Q2'?'verified':pole?.rider||pole?.time?'partial':'missing')+
           '" aria-label="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
           '" title="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
-          '"></i><b>'+
-          (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
-          (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprintWinner?esc(sprintWinner.rider||'—'):'Ej tillgängligt')+'</b>'+
-            (group?.sprint_fastest_lap?.rider&&group?.sprint_fastest_lap?.time?
-              '<small>Snabbaste sprintvarv: '+esc(group.sprint_fastest_lap.rider+' · '+group.sprint_fastest_lap.time)+'</small>':
-              (lapReason(group?.lap_diagnostics?.sprint)?
-                '<small>Snabbaste sprintvarv: '+esc(lapReason(group.lap_diagnostics.sprint))+'</small>':''))+
-            sprintDocumentHtml+'</span>':'')+
+          '"></i>'+
+          poleHtml+'</span>'+
+          (selectedClass==='MotoGP'?'<span>Sprint<b>'+
+             (sprintWinner?esc(sprintWinner.rider||'—'):'Ej tillgängligt')+'</b>'+
+             sprintHtml+sprintDocumentHtml+'</span>':'')+
           '</div>'+
         (raceRows?'<h3>Raceresultat · '+selectedClass+'</h3><div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
           raceRows+'</div>':
