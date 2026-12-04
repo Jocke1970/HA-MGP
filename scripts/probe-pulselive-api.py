@@ -77,6 +77,14 @@ def probe_valencia_fastest_shapes(events, categories):
             if not match:
                 print(f"VALENCIA {cls} {kind}: session not found",flush=True)
                 continue
+            files=match.get("session_files")
+            if isinstance(files,(dict,list)):
+                print(f"VALENCIA DOCS: class={cls} session={kind} "
+                      f"shape={type(files).__name__} "
+                      f"keys={list(files)[:12] if isinstance(files,dict) else '-'} "
+                      f"entries={str(files)[:800]}",flush=True)
+            else:
+                print(f"VALENCIA DOCS: class={cls} session={kind} unavailable",flush=True)
             data=probe(f"Valencia {cls} {kind} classification",
                        f"/results/session/{match['id']}/classification")
             if not isinstance(data,dict):
