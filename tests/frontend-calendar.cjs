@@ -79,10 +79,9 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.equal(calls,1,'historical results fetched only when opened');
  assert.match(c.root.innerHTML,/mgp-season-dialog/);
  assert.match(c.root.innerHTML,/mgp-season-dialog-heading/,'circuit-first detail heading');
- assert.match(src,/event\.clientX<rect\.left/,'calendar backdrop verifies outside coordinates');
+ assert.match(c.root.innerHTML,/<section class="mgp-season-dialog" role="region"/,'GP details render inline');
+ assert.doesNotMatch(c.root.innerHTML,/<dialog class="mgp-season-dialog"/,'GP detail is not modal');
  assert.match(src,/height:clamp\(240px,43dvh,400px\)/,'full visual map area is a click target');
- assert.match(src,/querySelector\?\.\('\.mgp-season-detail-map'\)/,'direct map-area click listener');
- assert.match(src,/\[role="tab"\]/,'interactive tabs exempt from full-dialog dismiss');
  assert.match(src,/const descriptive=candidates\.find/,'three-letter GP codes not shown as title');
  assert.match(c.root.innerHTML,/data-mgp-season-close/,'map button dismisses dialog');
  assert.match(c.root.innerHTML,/aria-label="Stäng GP-detaljer"/,'detail panel has explicit close button');
