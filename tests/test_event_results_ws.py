@@ -144,6 +144,7 @@ class Tests(unittest.TestCase):
                          {"rider": "gp-q2-winner", "time": "1:30.111", "session": "Q2"})
         self.assertEqual(c.result["categories"]["Moto2"]["race"][0]["rider"], "m2-race-winner")
         self.assertEqual(c.result["categories"]["MotoGP"]["fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
+        self.assertEqual(c.result["categories"]["MotoGP"]["sprint_fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
         self.assertTrue(all(not x.endswith(("q1", "future")) for x in self.api.classification_calls))
         self.assertEqual(len(self.api.sessions_calls), 3)
         self.assertEqual(len(self.api.classification_calls), 9)
@@ -177,6 +178,19 @@ class Tests(unittest.TestCase):
                 chosen = WS._pick_sessions([{"id":"q2","type":"QUALIFYING","name":name,"status":"OFFICIAL"}])
                 self.assertIn("q2", chosen)
         self.assertNotIn("q2", WS._pick_sessions([{"id":"q1","type":"Q","number":1,"name":"Qualifying 1","status":"OFFICIAL"}]))
+
+    def test_q2_explicit_best_lap_without_race_duration(self):
+        class QualifyingApi(FakeApi):
+            async def async_get_classification(self, sid):
+                payload = await super().async_get_classification(sid)
+                if sid.endswith("q2"):
+                    payload["classification"][0]["time"] = ""
+                    payload["classification"][0]["best_lap"] = "1:29.456"
+                return payload
+        self.api = QualifyingApi()
+        self.co.api = self.api
+        c = self.call()
+        self.assertEqual(c.result["categories"]["MotoGP"]["pole"]["time"], "1:29.456")
 
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
