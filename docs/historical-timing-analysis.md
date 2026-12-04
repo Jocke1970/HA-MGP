@@ -9,7 +9,16 @@ Official MotoGP timing reports include sprint/race lap analysis with lap time, s
 - Require HTTPS, an official document host and an `Analysis.pdf` path.
 - Surface a source link, not copied lap tables. No PDF is downloaded, archived or parsed.
 
-## Stage 2 – NOT implemented
+## Stage 2 – Sprint fastest lap now implemented in dev
+
+- Official Pulselive session metadata includes both `session_files.classification.url` and `session_files.analysis.url` for the verified, finished Valencia 2026 MotoGP Sprint.
+- When the Sprint Results classification lacks `fastest_lap`, the backend may fetch **only its linked official `Classification.pdf`** over HTTPS from the approved MotoGP resource host. The PDF is read in memory with a strict byte limit and no redirects.
+- The parser extracts only the explicit **Fastest Lap** row from the first two pages, including rider, lap number and time; it rejects Pole Position, Best Race Lap, and All-Time Lap Record.
+- Verified against the real, two-page Valencia Sprint 2026 Classification PDF: **Marco Bezzecchi, lap 2, 1:28.888**. Source: MotoGP Tissot official timing.
+- The HA result card already displays `sprint_fastest_lap` when supplied. No frontend layout changes required.
+- Parser and WebSocket fallback regression tests run in Frontend CI; a transient on-demand PDF read is never a full historic lap archive.
+
+## Stage 3 – historical lap analyses NOT implemented
 - Verify live session_files payloads against a real 2026 GP; there may be no Analysis link in some responses.
 - Evaluate terms/licensing. Official 2026 MotoGP timing reports explicitly restrict reproduction, storage and transmission of their results without consent; do not silently crawl or archive.
 - If permission/access allows, implement on-demand PDF parsing with verified rider number, session and lap identity; handle two-column PDF layout, out/in laps, asterisk-cancelled laps and incomplete rider entries.
