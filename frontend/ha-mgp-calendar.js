@@ -132,9 +132,8 @@
     button.mgp-season-event:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:2px}
     .mgp-season-event .mgp-open-label{font-size:10px;color:var(--primary-color,#039be5);margin-top:auto}
     /* Race details share the broad, compact visual hierarchy of live timing. */
-    .mgp-season-dialog{box-sizing:border-box;position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;width:min(1140px,calc(100vw - 20px));max-width:calc(100vw - 20px);height:calc(100dvh - 20px);max-height:calc(100dvh - 20px);padding:0;border-radius:13px;border:1px solid var(--divider-color,#ddd);color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color,#fff));box-shadow:0 12px 40px rgba(0,0,0,.24);overflow:hidden}
-    .mgp-season-dialog[open]{display:flex;flex-direction:column}
-    .mgp-season-dialog::backdrop{background:rgba(0,0,0,.55)}
+    .mgp-season-dialog{box-sizing:border-box;position:relative;display:flex;flex-direction:column;width:100%;height:auto;max-height:none;min-width:0;margin:13px 0 0;padding:0;border-radius:13px;border:1px solid var(--divider-color,#ddd);color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color,#fff));overflow:hidden}
+    .mgp-season-dialog[hidden]{display:none}
     .mgp-season-dialog-head{display:flex;flex:0 0 auto;flex-direction:column;gap:12px;padding:14px 19px;border-bottom:1px solid var(--divider-color,#ddd);background:var(--ha-card-background,var(--card-background-color,#fff))}
     .mgp-season-dialog-heading-line{display:flex;align-items:center;gap:13px;min-width:0;width:100%}
     .mgp-season-dialog-flag{font-size:30px;line-height:1;flex:0 0 auto}
@@ -145,7 +144,9 @@
     .mgp-season-dialog-dates{font-size:12px;color:var(--secondary-text-color)}
     .mgp-season-detail-close{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(240px,43dvh,400px);min-height:clamp(240px,43dvh,400px);padding:0;border:0;background:transparent;color:inherit;cursor:zoom-out;font:inherit}
     .mgp-season-detail-close:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:2px}
-    .mgp-season-dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 19px}
+    .mgp-season-dialog-body{flex:1 1 auto;min-height:0;overflow:visible;padding:14px 19px}
+    .mgp-season-fastest{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:12px;padding:8px 11px;background:var(--secondary-background-color,rgba(127,127,127,.06));border-radius:8px}
+    .mgp-season-fastest strong{font-weight:850;font-variant-numeric:tabular-nums}
     .mgp-season-track-details{margin:18px 0 0;padding:12px;border:1px solid var(--divider-color,#ddd);border-radius:10px}
     .mgp-season-track-details>summary{cursor:pointer;font-size:13px;font-weight:800}
     .mgp-season-header-close{flex:0 0 auto;border:1px solid var(--divider-color,#ddd);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:inherit;width:34px;height:34px}
@@ -424,7 +425,7 @@
           '" role="tab" aria-selected="'+(c===selectedClass)+'">'+c+'</button>').join('')+'</div>';
       const fastest=group?.fastest_lap;
       const fastestHtml=fastest?.rider&&fastest?.time?
-        '<span>Snabbaste racevarv<b>'+esc(fastest.rider+' · '+fastest.time)+'</b></span>':'';
+        '<div class="mgp-season-fastest"><span>⏱️ Snabbaste racevarv</span><strong>'+esc(fastest.rider+' · '+fastest.time)+'</strong></div>':'';
       const resultsHtml=selected.test?
         '<p class="mgp-season-detail-note">Testsessioner ger inga VM-poäng. '+
         'Livetiming och resultat kopplas in först när motsvarande Pulselive-ID är verifierade. '+
@@ -443,12 +444,12 @@
           '"></i><b>'+
           (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
           (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b></span>':'')+
-          fastestHtml+'</div>'+
+          '</div>'+
         (raceRows?'<h3>Raceresultat · '+selectedClass+'</h3><div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
           raceRows+'</div>':
           '<p class="mgp-season-detail-note">Inget verifierat raceresultat för denna klass.</p>')+
         '<p class="mgp-season-detail-note">Källa: MotoGP Pulselive Results API · ingen egen varvtidsdatabas.</p>');
-      return '<dialog class="mgp-season-dialog" aria-label="GP-detaljer för '+eventName(selected)+'">'+
+      return '<section class="mgp-season-dialog" role="region" aria-label="GP-detaljer för '+eventName(selected)+'">'+
         '<div class="mgp-season-dialog-head"><div class="mgp-season-dialog-heading-line">'+
         '<span class="mgp-season-dialog-flag" aria-hidden="true">'+
         (flagFor(selected.country)==='🏁'?'':flagFor(selected.country))+'</span>'+
@@ -457,7 +458,7 @@
         '<span class="mgp-season-dialog-dates">'+dates(selected)+
         (selected.country?' · '+country(selected):'')+'</span></div>'+
         '<button type="button" data-mgp-season-close aria-label="Stäng GP-detaljer" class="mgp-season-header-close">✕</button></div>'+
-        (hasPublishedResults?tabsHtml+(podiumHtml||'<p class="mgp-season-podium-empty">Verifierad topp tre saknas i hämtningen.</p>'):'')+
+        (hasPublishedResults?tabsHtml+(podiumHtml||'<p class="mgp-season-podium-empty">Verifierad topp tre saknas i hämtningen.</p>')+fastestHtml:'')+
         '</div>'+
         '<div class="mgp-season-dialog-body">'+
         (hasPublishedResults?resultsHtml:'')+
@@ -466,7 +467,7 @@
         '<div class="mgp-season-detail-map"><button type="button" class="mgp-season-detail-close" data-mgp-season-close aria-label="Stäng GP-detaljer genom att trycka på banbilden">'+
         trackHtml(selected,true)+'</button></div>'+referenceHtml+factsHtml+
         '<p class="mgp-season-detail-note">Rekord visas bara när banvariant och officiell rekordkälla är verifierade.</p></details>'+
-        (hasPublishedResults?'':resultsHtml)+'</div></dialog>';
+        (hasPublishedResults?'':resultsHtml)+'</div></section>';
     })():'';
     return '<section class="mgp-season" aria-label="'+labels[0]+'">'+
       '<header class="mgp-season-head"><strong>🗓️ '+labels[0]+' '+esc(year)+'</strong>'+
@@ -533,48 +534,15 @@
       // Live timing stays in its separate card, unchanged and spoiler-protected.
       const footer=(view.innerHTML.match(/<div class="foot">[\s\S]*?<\/div>/)||[])[0]||'';
       view.innerHTML='<div class="root">'+headerHtml+standingsHtml+value+footer+'</div>';
-      // Only the calendar detail popup participates here; native circuit
-      // dialogs remain owned by the GP header.
-      for(const [selector,active] of [
-        ['.mgp-season-dialog',Boolean(this._mgpSelectedEventId)],
-        ['.mgp-circuit-dialog',this._circuitOpen===true&&useStandardHeader]
-      ]){
-        const dialog=view.querySelector?.(selector);
-        if(dialog&&active&&typeof dialog.showModal==='function'&&!dialog.open){
-          dialog.addEventListener('click',event=>{
-            // Close on the true backdrop only. Empty interior padding must
-            // not behave like backdrop (important on mobile).
-            if(event.target!==dialog){
-              if(selector!=='.mgp-season-dialog')return;
-              if(event.target.closest?.('a,button,input,select,textarea,summary,[role="button"],[role="tab"]'))return;
-              this._mgpSelectedEventId=null;this._render();return;
-            }
-            const rect=dialog.getBoundingClientRect();
-            const outside=event.clientX<rect.left||event.clientX>rect.right||
-              event.clientY<rect.top||event.clientY>rect.bottom;
-            if(!outside){
-              if(selector!=='.mgp-season-dialog')return;
-              // Click anywhere inside except controls/links/scrollbars; tabs and sources stay usable.
-              if(event.target.closest?.('a,button,input,select,textarea,summary,[role="button"],[role="tab"]'))return;
-            }
-            if(selector==='.mgp-season-dialog')this._mgpSelectedEventId=null;
-            if(selector==='.mgp-circuit-dialog')this._circuitOpen=false;
-            this._render();
-          });
-          // Direct listener on the map's full rectangular container; blank
-          // portions of the image must close just like the vector itself.
-          dialog.querySelector?.('.mgp-season-detail-map')?.addEventListener('click',event=>{
-            event.stopPropagation();
-            this._mgpSelectedEventId=null;this._render();
-          });
-          dialog.addEventListener('cancel',event=>{
-            event.preventDefault();
-            if(selector==='.mgp-season-dialog')this._mgpSelectedEventId=null;
-            if(selector==='.mgp-circuit-dialog')this._circuitOpen=false;
-            this._render();
-          },{once:true});
-          dialog.showModal();
-        }
+      // The selected GP is an ordinary inline region, never a native modal.
+      // Keep native circuit dialogs separate from calendar result details.
+      const circuitDialog=view.querySelector?.('.mgp-circuit-dialog');
+      if(circuitDialog&&this._circuitOpen===true&&useStandardHeader&&
+          typeof circuitDialog.showModal==='function'&&!circuitDialog.open){
+        circuitDialog.addEventListener('cancel',event=>{
+          event.preventDefault();this._circuitOpen=false;this._render();
+        },{once:true});
+        circuitDialog.showModal();
       }
       // Use locally supplied SVG only after a successful load. Until then
       // the built-in vector outline remains visible, even if the local file 404s.
@@ -629,6 +597,7 @@
         this._scheduleOpen=false;
         this._circuitOpen=false;
         this._render();
+        this.shadowRoot?.querySelector?.('.mgp-season-dialog')?.scrollIntoView?.({behavior:'smooth',block:'start'});
         const end=parseDate(record.date_end);
         const past=end&&dateKey(end)<dateKey(new Date());
         if(!past||record.provisional||record.test||id.startsWith('published-')||
