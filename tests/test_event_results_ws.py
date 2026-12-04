@@ -287,6 +287,61 @@ class Tests(unittest.TestCase):
             self.assertIsNone(group["sprint_fastest_lap"])
             self.assertEqual(group["lap_diagnostics"]["sprint"]["reason"], "best_lap_absent")
 
+    def test_modern_valencia_records_fastest_lap_for_each_class(self):
+        # Structural regression based on the verified 2026 Valencia Results
+        # response: race records[].type=fastestLap, bestLap.time and rider.
+        official = {
+            "gp": ("Raul Fernandez", "01:29.458", 3),
+            "m2": ("Alex Escrig", "01:32.123", 3),
+            "m3": ("Alvaro Carpe", "01:37.219", 2),
+        }
+
+        class ModernRaceApi(FakeApi):
+            async def async_get_classification(self, sid):
+                payload = await super().async_get_classification(sid)
+                payload.pop("fastest_lap", None)
+                if sid.endswith("race"):
+                    group = sid.split("-")[0]
+                    name, clock, lap_number = official[group]
+                    payload["records"] = [
+                        {"type": "bestLap", "rider": {"full_name": "Old Record"},
+                         "bestLap": {"time": "01:20.000", "number": None},
+                         "year": 2025},
+                        {"type": "fastestLap", "rider": {"full_name": name},
+                         "bestLap": {"time": clock, "number": lap_number},
+                         "year": None},
+                    ]
+                elif sid.endswith("sprint"):
+                    # Sprint has historical bestLap records only: cannot
+                    # substitute the 2025 circuit best for the 2026 sprint.
+                    payload["records"] = [
+                        {"type": "bestLap", "rider": {"full_name": "Old Record"},
+                         "bestLap": {"time": "01:20.000"}, "year": 2025}
+                    ]
+                return payload
+
+        self.api = ModernRaceApi()
+        self.co.api = self.api
+        result = self.call()
+        self.assertIsNone(result.error)
+        for group, category in (("gp", "MotoGP"), ("m2", "Moto2"), ("m3", "Moto3")):
+            name, clock, _ = official[group]
+            self.assertEqual(result.result["categories"][category]["fastest_lap"], {
+                "rider": name, "time": clock,
+                "source": "official_records_fastest_lap",
+            })
+            self.assertIsNone(result.result["categories"][category]["sprint_fastest_lap"])
+
+    def test_historical_circuit_record_never_used_as_sprint_fastest(self):
+        data = {"records": [
+            {"type": "bestLap", "rider": {"full_name": "Past Holder"},
+             "bestLap": {"time": "01:29.976"}, "year": 2025},
+            {"type": "poleLap", "rider": {"full_name": "Pole Rider"},
+             "bestLap": {"time": "01:27.844"}, "year": 2026},
+        ], "classification": []}
+        self.assertIsNone(WS._official_record_fastest_lap(data))
+        self.assertIsNone(WS._session_fastest_lap(data))
+
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
         self.assertEqual(self.call().error, "not_available")
