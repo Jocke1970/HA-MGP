@@ -143,7 +143,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.result["categories"]["MotoGP"]["pole"],
                          {"rider": "gp-q2-winner", "time": "1:30.111", "session": "Q2"})
         self.assertEqual(c.result["categories"]["Moto2"]["race"][0]["rider"], "m2-race-winner")
-        self.assertEqual(c.result["categories"]["MotoGP"]["fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
+        self.assertEqual(c.result["categories"]["MotoGP"]["fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100", "source": "explicit_fastest_lap"})
         self.assertEqual(c.result["categories"]["MotoGP"]["sprint_fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
         self.assertTrue(all(not x.endswith(("q1", "future")) for x in self.api.classification_calls))
         self.assertEqual(len(self.api.sessions_calls), 3)
@@ -192,6 +192,61 @@ class Tests(unittest.TestCase):
         self.co.api = self.api
         c = self.call()
         self.assertEqual(c.result["categories"]["MotoGP"]["pole"]["time"], "1:29.456")
+
+    def test_fastest_from_classification_best_lap_for_all_categories(self):
+        class BestLapApi(FakeApi):
+            async def async_get_classification(self, sid):
+                payload = await super().async_get_classification(sid)
+                if sid.endswith(("race", "sprint")):
+                    payload.pop("fastest_lap", None)
+                    payload["classification"][0]["best_lap"] = {
+                        "number": 7, "time": "01:40.520"
+                    }
+                    payload["classification"][1]["best_lap"] = {
+                        "number": 11, "time": "01:39.102"
+                    }
+                return payload
+
+        self.api = BestLapApi()
+        self.co.api = self.api
+        result = self.call()
+        self.assertIsNone(result.error)
+        for category, prefix in (
+            ("MotoGP", "gp"), ("Moto2", "m2"), ("Moto3", "m3")
+        ):
+            with self.subTest(category=category):
+                data = result.result["categories"][category]
+                fastest = {
+                    "rider": "Rider 2", "time": "01:39.102",
+                    "source": "classification_best_lap",
+                }
+                self.assertEqual(data["fastest_lap"], fastest)
+                self.assertEqual(data["sprint_fastest_lap"], fastest)
+                self.assertEqual(data["race"][0]["rider"], prefix + "-race-winner")
+                self.assertEqual(data["sprint"][0]["rider"], prefix + "-sprint-winner")
+                self.assertEqual(data["pole"]["rider"], prefix + "-q2-winner")
+
+    def test_classification_fastest_does_not_use_race_duration(self):
+        raw = {"classification": [
+            {"rider": {"full_name": "A"}, "time": "40:01.000",
+             "best_lap": {"time": "01:38.420"}},
+            {"rider": {"full_name": "B"}, "time": "40:02.000",
+             "best_lap": {"time": "01:37.999"}},
+        ]}
+        self.assertEqual(WS._session_fastest_lap(raw)["rider"], "B")
+        self.assertIsNone(WS._session_fastest_lap({
+            "classification": [{"rider": {"full_name": "A"},
+                                "time": "40:01.000"}]
+        }))
+        self.assertIsNone(WS._classification_fastest_lap({
+            "classification": [
+                {"rider": {"full_name": "Cancelled"},
+                 "best_lap": {"time": "invalid"}},
+                {"rider": {"full_name": "No lap"},
+                 "best_lap": {"time": "00:00.000"}},
+            ]
+        }))
+        self.assertEqual(WS._valid_lap_milliseconds("1'39.100"), 99100)
 
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
