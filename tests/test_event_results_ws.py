@@ -96,7 +96,7 @@ class FakeApi:
     async def async_get_classification(self, sid):
         self.classification_calls.append(sid)
         leader = sid+"-winner"
-        return {"fastest_lap": {"rider": {"full_name": "Fast Rider"}, "time": "1:29.100"} if sid.endswith("race") else None, "classification": [
+        return {"fastest_lap": {"rider": {"full_name": "Fast Rider"}, "time": "1:29.100"} if sid.endswith(("race", "sprint")) else None, "classification": [
             {"position": 1, "rider": {"full_name": leader}, "team": {"name": "Test"},
              "time": "1:30.111" if sid.endswith("q2") else "40:01.000", "points": 25},
             {"position": 2, "rider": {"full_name": "Rider 2"}, "time": "40:02.000"}
