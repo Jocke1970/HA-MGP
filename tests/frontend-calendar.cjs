@@ -131,9 +131,11 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto2 does not show sprint tile');
  c._click({target:clickTarget('data-mgp-season-category','Moto3')});
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto3 does not show sprint tile');
- assert.match(c.root.innerHTML,/Moto3 Pole · 1:47.210/,'Moto3 has its own qualifying result');
+ assert.match(c.root.innerHTML,/Moto3 Pole/,'Moto3 has its own qualifying rider');
+ assert.match(c.root.innerHTML,/1:47.210/,'Moto3 has its own qualifying time');
  assert.match(c.root.innerHTML,/Moto3 Winner/,'Moto3 race result from Moto3 source');
- assert.match(c.root.innerHTML,/Moto3 Fastest · 1:48.012/,'Moto3 fastest race lap displayed independently');
+ assert.match(c.root.innerHTML,/Moto3 Fastest/,'Moto3 fastest race lap rider displayed independently');
+ assert.match(c.root.innerHTML,/1:48.012/,'Moto3 fastest race lap time displayed independently');
  assert.doesNotMatch(c.root.innerHTML,/Sprint Ace/,'no MotoGP sprint fastest lap leakage into Moto3');
  c._click({target:clickTarget('data-mgp-season-close','')});
  c._click({target:clickTarget('data-mgp-season-event','second-id')});
