@@ -68,7 +68,12 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
    assert.equal(payload.event_id,'arg-id');
    return {event_id:'arg-id',source:'pulselive_results',categories:{
      MotoGP:{pole:{rider:'Pole Rider',time:"1:35.010",session:'Q2'},
-       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[{position:3,rider:'Other Sprinter'},{position:1,rider:'Sprinter'}],sprint_fastest_lap:{rider:'Sprint Ace',time:'1:31.123'},analysis_documents:{sprint:'https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf'}},
+       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[{position:3,rider:'Other Sprinter'},{position:1,rider:'Sprinter'}],sprint_fastest_lap:{rider:'Sprint Ace',time:'1:31.123'},analysis_documents:{sprint:'https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf'},
+       theoretical_laps:{race:{available:true,theoretical_time:'1:28.400',gap_to_actual_ms:1711,sectors:[
+         {sector:1,rider:'Rider A',lap:3,time:'21.200'},
+         {sector:2,rider:'Rider B',lap:5,time:'21.300'},
+         {sector:3,rider:'Rider C',lap:7,time:'22.200'},
+         {sector:4,rider:'Rider D',lap:4,time:'23.700'}]}}},
      Moto3:{pole:{rider:'Moto3 Pole',time:'1:47.210',session:'Q2'},
        race:[{position:2,rider:'Moto3 P2',points:20},{position:3,rider:'Moto3 P3',points:16},{position:1,rider:'Moto3 Winner',points:25}],
        fastest_lap:{rider:'Moto3 Fastest',time:'1:48.012',source:'classification_best_lap'},sprint:[]}}};
@@ -121,7 +126,12 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/data-mgp-lap-session="q2"/,'Q2 has expandable theoretical summary');
  assert.match(c.root.innerHTML,/data-mgp-lap-session="sprint"/,'Sprint has expandable theoretical summary');
  assert.match(c.root.innerHTML,/data-mgp-lap-session="race"/,'Race has expandable theoretical summary');
+ assert.match(c.root.innerHTML,/1:28.400/,'verified theoretical total shown beside actual race lap');
+ assert.match(c.root.innerHTML,/Rider A · varv 3/,'expanded sector details include rider identity and lap number');
+ assert.match(c.root.innerHTML,/Rider D · varv 4/,'all four sector providers appear');
+ assert.match(c.root.innerHTML,/−1.711 s mot faktiskt varv/,'theoretical gain appears only for source-provided data');
  assert.match(c.root.innerHTML,/Sektordata saknas/,'no fabricated theoretical values when source is absent');
+ assert.match(c.root.innerHTML,/Ej tillgänglig/,'missing Q2 and Sprint theoretical times explicitly unavailable');
  assert.match(c.root.innerHTML,/Ingen verifierad sektoranalys/,'empty expander tells user why data is missing');
  assert.match(c.root.innerHTML,/<span>Sprint<b>Sprinter<\/b>/,'sprint winner selected by official rank P1');
  assert.ok(c.root.innerHTML.includes('Officiell sprintanalys (PDF)'),'verified official Analysis PDF source link is offered');
