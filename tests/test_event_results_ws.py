@@ -371,7 +371,9 @@ class Tests(unittest.TestCase):
             # No URL should be guessed from another PDF's path.
             for group in result.result["categories"].values():
                 self.assertIsNone(group["sprint_fastest_lap"])
-            self.assertEqual(self.api.pdf_urls, [])
+            self.assertEqual(len(self.api.pdf_urls), 3)
+            self.assertTrue(all(url.endswith("/Analysis.pdf") for url in self.api.pdf_urls),
+                            "Verified Analysis links are independent of Classification files")
         finally:
             WS.parse_sprint_fastest_pdf = original
 
@@ -396,7 +398,7 @@ class Tests(unittest.TestCase):
             result = self.call()
             self.assertIsNone(result.error)
             self.assertEqual(result.result["categories"]["MotoGP"]["sprint_fastest_lap"]["time"], "01:28.888")
-            self.assertEqual(len(self.api.pdf_urls), 3)  # one per classified category fixture
+            self.assertEqual(len(self.api.pdf_urls), 6)  # Classification and Analysis per fixture category
         finally:
             WS.parse_sprint_fastest_pdf = original
 
