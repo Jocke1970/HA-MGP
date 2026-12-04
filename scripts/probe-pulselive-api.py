@@ -88,6 +88,10 @@ def probe_valencia_fastest_shapes(events, categories):
             raw_laps=[x.get("best_lap") for x in rows if isinstance(x,dict)]
             best_with_value=[x for x in raw_laps if isinstance(x,dict) and x.get("time")]
             best_str=[x for x in raw_laps if isinstance(x,str) and x]
+            records=data.get("records")
+            if isinstance(records,list):
+                print(f"VALENCIA RECORDS: class={cls} session={kind} count={len(records)} "
+                      f"entries={[(str(rec.get('type') or rec.get('name') or rec.get('record_type') or '')[:60], list(rec)[:20]) for rec in records[:12] if isinstance(rec,dict)]}",flush=True)
             row_keys=list(rows[0]) if rows and isinstance(rows[0],dict) else []
             print(f"VALENCIA LAP DIAG: class={cls} session={kind} rows={len(rows)} "
                   f"best_lap_present={sum(x is not None for x in raw_laps)} "
