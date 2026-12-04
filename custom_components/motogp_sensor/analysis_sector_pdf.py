@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 _LAP_TIME = re.compile(r"^[0-9]{1,2}[':][0-5][0-9]\.[0-9]{3}\*?$")
-_NAME = re.compile(r"^[A-ZÀ-Þ][a-zà-ÿ]+(?: [A-ZÀ-Þ][a-zà-ÿ]+)* [A-ZÀ-Þ]{2,}(?: [A-ZÀ-Þ]{2,}){0,2}$")
+_NAME = re.compile(r"^[A-ZÀ-Þ][a-zà-ÿ]+(?: [A-ZÀ-Þ][a-zà-ÿ]+)* (?:[A-ZÀ-Þ]{2,}|[A-ZÀ-Þ]'[A-ZÀ-Þ]{2,})(?: [A-ZÀ-Þ]{2,}){0,2}$")
 _CLOCK = re.compile(r"^(\d{1,2})[':]([0-5]\d)\.(\d{3})$")
 _NUM = re.compile(r"^\d{2,3}\.\d{1,3}\*?$")
 _JOIN = re.compile(r"(\d{3}\.\d)(\d{2}\.\d{3})")
