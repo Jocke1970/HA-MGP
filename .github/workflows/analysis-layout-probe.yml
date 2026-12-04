@@ -1,0 +1,21 @@
+name: MotoGP Analysis PDF layout diagnostic
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'scripts/probe-analysis-layout.py'
+      - '.github/workflows/analysis-layout-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install 'pypdf>=5,<6'
+      - run: python3 -u scripts/probe-analysis-layout.py
