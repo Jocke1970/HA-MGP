@@ -19,3 +19,14 @@ for pi,page in enumerate(pdf.pages[:2]):
     for i,line in enumerate(lines[:85]):
         if line.strip():
             print(f"P{pi+1} {i:03d}: {line[:230]}",flush=True)
+
+print("=== RAW POSITIONAL FRAGMENTS SAMPLE PAGE 1 ===",flush=True)
+items=[]
+def visitor(text,cm,tm,font,font_size):
+    value=text.strip()
+    if value:
+        items.append((round(tm[5],1),round(tm[4],1),value[:80]))
+pdf.pages[0].extract_text(visitor_text=visitor)
+for index,entry in enumerate(items):
+    if any(key in entry[2] for key in ("1'28.888","20.883","22.975","328.9","Marco BEZZECCHI","1'29.319","332.1","23.233")):
+        print("PDF FRAG",index,"near",items[max(0,index-2):index+5],flush=True)
