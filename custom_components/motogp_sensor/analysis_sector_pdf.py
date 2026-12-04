@@ -81,7 +81,7 @@ def _parse_page(page: Any, session_id: str, category: str) -> list[dict[str, Any
         # independent text fragments (not appended to the lap/sector token).
         # Inspect the complete row segment before filtering numeric values.
         # Never use an in-lap or a cancelled sector to form an ideal lap.
-        annotations = re.findall(r"(?<![A-Za-z])(?:\\*|P)(?![A-Za-z])", raw_data)
+        annotations = re.findall(r"(?<![A-Za-z])(?:\*|P)(?![A-Za-z])", raw_data)
         parts = [piece for piece in raw_data.split() if _NUM.fullmatch(piece)]
         if (len(parts) != 5 or "*" in value or annotations or
                 any("*" in p for p in parts)):
