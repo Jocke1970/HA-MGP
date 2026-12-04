@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import logging
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -85,6 +86,62 @@ def _explicit_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
     return {"rider": rider_name[:100], "time": time[:40]}
 
 
+
+def _valid_lap_milliseconds(value: Any) -> int | None:
+    """Parse only explicit classification best-lap times, not total race time."""
+    if not isinstance(value, str):
+        return None
+    raw = value.strip().replace("'", ":")
+    match = re.fullmatch(r"(?:(\d{1,2}):)?(\d{1,2})\.(\d{3})", raw)
+    if not match:
+        return None
+    minutes = int(match.group(1) or 0)
+    seconds = int(match.group(2))
+    if seconds >= 60 or (minutes == 0 and seconds == 0):
+        return None
+    value_ms = (minutes * 60 + seconds) * 1000 + int(match.group(3))
+    # Bike circuit lap, not a race duration or implausible telemetry.
+    return value_ms if 15000 <= value_ms <= 600000 else None
+
+
+def _classification_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
+    """Find session-best explicitly measured rider best_lap values.
+
+    Pulselive Results classification entries include best_lap: {number,time}.
+    Do not consider 'time' on the classification row: in a race it is the
+    full elapsed race time. If any ties exist, preserve source order.
+    """
+    classification = raw.get("classification") if isinstance(raw, dict) else None
+    if not isinstance(classification, list):
+        return None
+    best: tuple[int, str, str] | None = None
+    for entry in classification[:100]:
+        if not isinstance(entry, dict):
+            continue
+        lap = entry.get("best_lap")
+        rider = entry.get("rider")
+        if not isinstance(lap, dict) or not isinstance(rider, dict):
+            continue
+        name = rider.get("full_name")
+        time = lap.get("time")
+        ms = _valid_lap_milliseconds(time)
+        if not isinstance(name, str) or not name.strip() or ms is None:
+            continue
+        if best is None or ms < best[0]:
+            best = (ms, name.strip()[:100], time.strip()[:40])
+    if best is None:
+        return None
+    return {"rider": best[1], "time": best[2], "source": "classification_best_lap"}
+
+
+def _session_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
+    """Prefer explicit overall winner; otherwise use best lap per classified rider."""
+    explicit = _explicit_fastest_lap(raw)
+    if explicit and _valid_lap_milliseconds(explicit["time"]) is not None:
+        return {**explicit, "source": "explicit_fastest_lap"}
+    return _classification_fastest_lap(raw)
+
+
 def _session_rows(raw: dict[str, Any]) -> list[dict[str, Any]]:
     classification = raw.get("classification") if isinstance(raw, dict) else None
     if not isinstance(classification, list):
@@ -158,9 +215,9 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
         else:
             output[kind] = rows
             if kind == "race":
-                output["fastest_lap"] = _explicit_fastest_lap(response)
+                output["fastest_lap"] = _session_fastest_lap(response)
             elif kind == "sprint":
-                output["sprint_fastest_lap"] = _explicit_fastest_lap(response)
+                output["sprint_fastest_lap"] = _session_fastest_lap(response)
     return output
 
 
