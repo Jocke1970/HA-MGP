@@ -77,8 +77,14 @@ def _parse_page(page: Any, session_id: str, category: str) -> list[dict[str, Any
         # PDF text chunks can glue e.g. '332.123.233' = 332.1 km/h
         # followed by 23.233 seconds; distinguish using precision.
         raw_data = _JOIN.sub(r"\1 \2", raw_data)
+        # The source sometimes emits cancellation and pit markers as
+        # independent text fragments (not appended to the lap/sector token).
+        # Inspect the complete row segment before filtering numeric values.
+        # Never use an in-lap or a cancelled sector to form an ideal lap.
+        annotations = re.findall(r"(?<![A-Za-z])(?:\\*|P)(?![A-Za-z])", raw_data)
         parts = [piece for piece in raw_data.split() if _NUM.fullmatch(piece)]
-        if len(parts) != 5 or "*" in value or any("*" in p for p in parts):
+        if (len(parts) != 5 or "*" in value or annotations or
+                any("*" in p for p in parts)):
             continue
         speeds = [float(p) for p in parts if float(p) >= 100]
         sectors = [p for p in parts if float(p) < 100 and re.fullmatch(r"\d{2}\.\d{3}", p)]
