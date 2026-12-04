@@ -202,7 +202,14 @@ class MotogpApiClient:
             ) as response:
                 if response.status != 200:
                     raise MotogpApiError(f"Official PDF returned HTTP {response.status}")
-                result = await response.content.read(1500001)
+                parts = []
+                size = 0
+                async for chunk in response.content.iter_chunked(65536):
+                    size += len(chunk)
+                    if size > 1500000:
+                        raise MotogpApiError("Official PDF too large")
+                    parts.append(chunk)
+                result = b"".join(parts)
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             raise MotogpApiError("Official PDF fetch failed") from err
         if len(result) > 1500000 or not result.startswith(b"%PDF"):
