@@ -68,7 +68,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
    assert.equal(payload.event_id,'arg-id');
    return {event_id:'arg-id',source:'pulselive_results',categories:{
      MotoGP:{pole:{rider:'Pole Rider',time:"1:35.010",session:'Q2'},
-       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[{position:1,rider:'Sprinter'}],sprint_fastest_lap:{rider:'Sprint Ace',time:'1:31.123'},analysis_documents:{sprint:'https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf'}}}};
+       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[{position:3,rider:'Other Sprinter'},{position:1,rider:'Sprinter'}],sprint_fastest_lap:{rider:'Sprint Ace',time:'1:31.123'},analysis_documents:{sprint:'https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf'}},
+     Moto3:{pole:{rider:'Moto3 Pole',time:'1:47.210',session:'Q2'},
+       race:[{position:2,rider:'Moto3 P2',points:20},{position:3,rider:'Moto3 P3',points:16},{position:1,rider:'Moto3 Winner',points:25}],
+       fastest_lap:{rider:'Moto3 Fastest',time:'1:48.012',source:'classification_best_lap'},sprint:[]}}};
  };
  const clickTarget=(attribute,value)=>({
    closest:selector=>selector==='['+attribute+']'?
@@ -114,6 +117,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.ok(c.root.innerHTML.indexOf('mgp-season-fastest')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),'race fastest lap precedes Pole and Sprint');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
  assert.match(c.root.innerHTML,/Sprint Ace · 1:31.123/,'explicit fastest sprint lap is rendered');
+ assert.match(c.root.innerHTML,/<span>Sprint<b>Sprinter<\/b>/,'sprint winner selected by official rank P1');
  assert.ok(c.root.innerHTML.includes('Officiell sprintanalys (PDF)'),'verified official Analysis PDF source link is offered');
  assert.match(c.root.innerHTML,/data-status="verified" aria-label="Verifierat kval"/,'official Q2 pole gets green status');
  c._click({target:clickTarget('data-mgp-season-category','Moto2')});
@@ -121,7 +125,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto2 does not show sprint tile');
  c._click({target:clickTarget('data-mgp-season-category','Moto3')});
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto3 does not show sprint tile');
- assert.match(c.root.innerHTML,/data-status="missing" aria-label="Kvaldata saknas"/,'missing qualifying data is labeled without claiming official source absence');
+ assert.match(c.root.innerHTML,/Moto3 Pole · 1:47.210/,'Moto3 has its own qualifying result');
+ assert.match(c.root.innerHTML,/Moto3 Winner/,'Moto3 race result from Moto3 source');
+ assert.match(c.root.innerHTML,/Moto3 Fastest · 1:48.012/,'Moto3 fastest race lap displayed independently');
+ assert.doesNotMatch(c.root.innerHTML,/Sprint Ace · 1:31.123/,'no MotoGP sprint fastest lap leakage into Moto3');
  c._click({target:clickTarget('data-mgp-season-close','')});
  c._click({target:clickTarget('data-mgp-season-event','second-id')});
  assert.equal(calls,1,'future GP does not fetch results');
