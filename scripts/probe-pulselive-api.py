@@ -97,7 +97,7 @@ def probe_valencia_fastest_shapes(events, categories):
                         reader=PdfReader(BytesIO(body))
                         page="\n".join(p.extract_text(extraction_mode="layout") for p in reader.pages[:2])
                         lines=page.splitlines()
-                        hit=[line.strip()[:170] for line in lines if
+                        hit=[line.strip()[:450] for line in lines if
                              "Fastest Lap" in line or "TISSOT SPRINT" in line]
                         print(f"VALENCIA OFFICIAL PDF: valid=true bytes={len(body)} "
                               f"pages={len(reader.pages)} fastest_rows={hit[:3]}",flush=True)
