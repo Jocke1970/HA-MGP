@@ -95,7 +95,7 @@ def probe_valencia_fastest_shapes(events, categories):
                         if not body.startswith(b"%PDF") or len(body)>1500000:
                             raise ValueError("Invalid/oversized official PDF")
                         reader=PdfReader(BytesIO(body))
-                        page=reader.pages[0].extract_text(extraction_mode="layout")
+                        page="\n".join(p.extract_text(extraction_mode="layout") for p in reader.pages[:2])
                         lines=page.splitlines()
                         hit=[line.strip()[:170] for line in lines if
                              "Fastest Lap" in line or "TISSOT SPRINT" in line]
