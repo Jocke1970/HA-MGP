@@ -68,7 +68,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
    assert.equal(payload.event_id,'arg-id');
    return {event_id:'arg-id',source:'pulselive_results',categories:{
      MotoGP:{pole:{rider:'Pole Rider',time:"1:35.010",session:'Q2'},
-       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[]}}};
+       race:[{position:3,rider:'Third',points:16},{position:1,rider:'Winner',team:'A Team',time:'39:20.000',points:25},{position:2,rider:'Second',points:20}],fastest_lap:{rider:'Winner',time:'1:30.111'},sprint:[{position:1,rider:'Sprinter'}],sprint_fastest_lap:{rider:'Sprint Ace',time:'1:31.123'}}}};
  };
  const clickTarget=(attribute,value)=>({
    closest:selector=>selector==='['+attribute+']'?
@@ -85,7 +85,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(src,/\[role="tab"\]/,'interactive tabs exempt from full-dialog dismiss');
  assert.match(src,/const descriptive=candidates\.find/,'three-letter GP codes not shown as title');
  assert.match(c.root.innerHTML,/data-mgp-season-close/,'map button dismisses dialog');
- assert.doesNotMatch(c.root.innerHTML,/data-mgp-season-close>Stäng/,'no visible close button');
+ assert.match(c.root.innerHTML,/aria-label="Stäng GP-detaljer"/,'detail panel has explicit close button');
  assert.match(c.root.innerHTML,/Winner/,'correct event results displayed from Pulselive');
  assert.match(c.root.innerHTML,/Pole Rider/,'verified Q2 pole row displayed');
  assert.match(c.root.innerHTML,/Prispallen/,'podium uses explicit race result positions');
@@ -111,8 +111,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
 
  assert.match(src,/min-height:152px/,'podium winner has raised step');
  assert.match(c.root.innerHTML,/Snabbaste racevarv/,'explicit fastest race lap displayed');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('mgp-season-fastest'),'race fastest lap follows podium in header');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-fastest')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),'race fastest lap precedes Pole and Sprint');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
- assert.match(c.root.innerHTML,/<span>Sprint<b>/,'MotoGP shows sprint result tile');
+ assert.match(c.root.innerHTML,/Sprint Ace · 1:31.123/,'explicit fastest sprint lap is rendered');
  assert.match(c.root.innerHTML,/data-status="verified" aria-label="Verifierat kval"/,'official Q2 pole gets green status');
  c._click({target:clickTarget('data-mgp-season-category','Moto2')});
  assert.match(c.root.innerHTML,/Inget verifierat raceresultat/,'missing category never borrows MotoGP');
