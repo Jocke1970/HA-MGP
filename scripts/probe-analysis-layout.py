@@ -50,3 +50,48 @@ print("ANALYSIS THEORETICAL:",{
   "actual":result.get("fastest_actual_time"),
   "best_sectors":len(result.get("sectors",[]))
 },flush=True)
+
+print("=== VALENCIA ALL-SESSION SECTOR ANALYSIS ===",flush=True)
+import json
+import urllib.parse
+from urllib.parse import urlsplit
+ROOT="https://api.motogp.pulselive.com/motogp/v1"
+def get_json(path,params=None):
+    url=ROOT+path+("?"+urllib.parse.urlencode(params) if params else "")
+    with urllib.request.urlopen(urllib.request.Request(url,headers={"Accept":"application/json"}),timeout=15) as response:
+        return json.load(response)
+season=next(x for x in get_json("/results/seasons") if str(x.get("year"))=="2026")
+categories=get_json("/results/categories",{"seasonUuid":season["id"]})
+events=get_json("/results/events",{"seasonUuid":season["id"]})
+event=next(x for x in events if "VALENCIA" in str(x.get("name","")).upper() and not x.get("test"))
+success=[]
+for category_name in ("MotoGP","Moto2","Moto3"):
+    category=next(x for x in categories if category_name.lower() in str(x["name"]).lower())
+    sessions=get_json("/results/sessions",{"eventUuid":event["id"],"categoryUuid":category["id"]})
+    for kind in ("q2","sprint","race"):
+        matches=[row for row in sessions if row.get("status","").upper() in
+                 ("OFFICIAL","FINISHED","FINAL","COMPLETED") and
+                 ((kind=="q2" and (row.get("type")=="Q" and str(row.get("number"))=="2" or row.get("type")=="Q2"))
+                 or (kind=="sprint" and row.get("type")=="SPR")
+                 or (kind=="race" and row.get("type")=="RAC"))]
+        if not matches:
+            print("ALL-SESSION",category_name,kind,"no official session",flush=True)
+            continue
+        row=matches[0]
+        link=((row.get("session_files") or {}).get("analysis") or {}).get("url")
+        if not isinstance(link,str) or urlsplit(link).hostname!="resources.motogp.com" or not link.endswith("/Analysis.pdf"):
+            print("ALL-SESSION",category_name,kind,"no verified analysis link",flush=True)
+            continue
+        with urllib.request.urlopen(urllib.request.Request(link,headers={"Accept":"application/pdf"}),timeout=20) as response:
+            pdf_data=response.read(1500001)
+        parsed=mod.parse_analysis_pdf(pdf_data,session_id=row["id"],category=category["id"])
+        computed=th.theoretical_session_lap(parsed,session_id=row["id"],category=category["id"])
+        print("ALL-SESSION",category_name,kind,
+              "valid",len(parsed),"riders",len(set(x["rider"] for x in parsed)),
+              "actual",computed.get("fastest_actual_time"),
+              "ideal",computed.get("theoretical_time"),
+              "delta_ms",computed.get("gap_to_actual_ms"),
+              "max_speeds",len(computed.get("top_speed_by_rider",{})),flush=True)
+        if computed.get("available") and computed.get("valid_laps",0)>=5:
+            success.append((category_name,kind))
+print("ALL-SESSION PASS",success,flush=True)
