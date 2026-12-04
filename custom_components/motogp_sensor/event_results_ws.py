@@ -21,6 +21,8 @@ from .const import DOMAIN
 from .helpers import parse_api_date, parse_classification
 from .historical_timing_source import analysis_pdf_from_session, classification_pdf_from_session
 from .sprint_fastest_pdf import parse_sprint_fastest_pdf
+from .analysis_sector_pdf import parse_analysis_pdf
+from .theoretical_lap import theoretical_session_lap
 
 _LOGGER = logging.getLogger(__name__)
 COMMAND = f"{DOMAIN}/event_results"
@@ -321,6 +323,62 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
                                 "Official Sprint Classification PDF unavailable: %s",
                                 type(err).__name__,
                             )
+        # Extract a short theoretical summary only from this verified session's
+        # own official Analysis PDF. No full-lap archive is exposed or persisted.
+        fetch_pdf = getattr(api, "async_get_official_pdf", None)
+        if document and callable(fetch_pdf):
+            try:
+                content = await fetch_pdf(document)
+                laps = await asyncio.to_thread(
+                    parse_analysis_pdf, content,
+                    session_id=str(session["id"]), category=category_id,
+                )
+                computed = await asyncio.to_thread(
+                    theoretical_session_lap, laps,
+                    session_id=str(session["id"]), category=category_id,
+                )
+                # Require sufficient genuine timing coverage to avoid
+                # silently presenting a partial report as the session ideal.
+                if computed.get("available") and computed.get("valid_laps", 0) >= 5:
+                    expected = (
+                        output.get("pole") if kind == "q2" else
+                        output.get("fastest_lap") if kind == "race" else
+                        output.get("sprint_fastest_lap")
+                    )
+                    expected_ms = _valid_lap_milliseconds(
+                        expected.get("time") if isinstance(expected, dict) else None
+                    )
+                    observed_ms = _valid_lap_milliseconds(
+                        computed.get("fastest_actual_time")
+                    )
+                    # When an independently confirmed actual lap exists,
+                    # insist that the Analysis PDF describes the same session.
+                    if expected_ms is None or (
+                        observed_ms is not None and abs(expected_ms - observed_ms) <= 10
+                    ):
+                        output.setdefault("theoretical_laps", {})[kind] = {
+                            "available": True,
+                            "theoretical_time": computed["theoretical_time"],
+                            "fastest_actual_time": computed["fastest_actual_time"],
+                            "gap_to_actual_ms": computed["gap_to_actual_ms"],
+                            "valid_laps": computed["valid_laps"],
+                            "source": "official_analysis_pdf",
+                            "sectors": [
+                                {key: sector[key] for key in
+                                 ("sector", "time", "rider", "lap")}
+                                for sector in computed["sectors"]
+                            ],
+                        }
+                    else:
+                        _LOGGER.debug(
+                            "Official %s Analysis PDF fastest lap disagrees with Results",
+                            kind,
+                        )
+            except Exception as err:  # noqa: BLE001 - optional PDF cannot break race results
+                _LOGGER.debug(
+                    "Official %s sector Analysis PDF unavailable: %s",
+                    kind, type(err).__name__,
+                )
     return output
 
 
