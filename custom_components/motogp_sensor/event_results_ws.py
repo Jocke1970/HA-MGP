@@ -19,7 +19,8 @@ from homeassistant.core import HomeAssistant
 from .api import MotogpApiError
 from .const import DOMAIN
 from .helpers import parse_api_date, parse_classification
-from .historical_timing_source import analysis_pdf_from_session
+from .historical_timing_source import analysis_pdf_from_session, classification_pdf_from_session
+from .sprint_fastest_pdf import parse_sprint_fastest_pdf
 
 _LOGGER = logging.getLogger(__name__)
 COMMAND = f"{DOMAIN}/event_results"
@@ -301,6 +302,26 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
                 output["fastest_lap"] = _official_record_fastest_lap(response) or _session_fastest_lap(response)
             elif kind == "sprint":
                 output["sprint_fastest_lap"] = _session_fastest_lap(response)
+                if output["sprint_fastest_lap"] is None:
+                    # No valid fastestLap record in Sprint Results. The
+                    # official Classification PDF explicitly lists Fastest Lap;
+                    # historical 'bestLap' circuit records are NOT substituted.
+                    url = classification_pdf_from_session(session)
+                    fetch_pdf = getattr(api, "async_get_official_pdf", None)
+                    if url and callable(fetch_pdf):
+                        try:
+                            content = await fetch_pdf(url)
+                            extracted = await asyncio.to_thread(
+                                parse_sprint_fastest_pdf, content
+                            )
+                            if extracted:
+                                output["sprint_fastest_lap"] = extracted
+                        except (MotogpApiError, ValueError, RuntimeError,
+                                ImportError, OSError) as err:
+                            _LOGGER.debug(
+                                "Official Sprint Classification PDF unavailable: %s",
+                                type(err).__name__,
+                            )
     return output
 
 
