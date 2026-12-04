@@ -134,6 +134,37 @@ def _classification_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
     return {"rider": best[1], "time": best[2], "source": "classification_best_lap"}
 
 
+def _official_record_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
+    """Read the actual session's fastestLap record in Results classification.
+
+    The modern race API exposes the session fastest lap in records, not in
+    classification[].best_lap. Do NOT fall back to 'bestLap', 'poleLap' or
+    'recordLap': they may refer to a previous season or the circuit record.
+    Sprint classifications generally omit 'fastestLap'; return None.
+    """
+    records = raw.get("records") if isinstance(raw, dict) else None
+    if not isinstance(records, list):
+        return None
+    for record in records[:30]:
+        if not isinstance(record, dict) or record.get("type") != "fastestLap":
+            continue
+        rider = record.get("rider")
+        lap = record.get("bestLap")
+        if not isinstance(rider, dict) or not isinstance(lap, dict):
+            continue
+        name = rider.get("full_name")
+        time = lap.get("time")
+        if (not isinstance(name, str) or not name.strip() or
+                _valid_lap_milliseconds(time) is None):
+            continue
+        return {
+            "rider": name.strip()[:100],
+            "time": time.strip()[:40],
+            "source": "official_records_fastest_lap",
+        }
+    return None
+
+
 def _session_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
     """Prefer explicit overall winner; otherwise use best lap per classified rider."""
     explicit = _explicit_fastest_lap(raw)
@@ -267,7 +298,7 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
         else:
             output[kind] = rows
             if kind == "race":
-                output["fastest_lap"] = _session_fastest_lap(response)
+                output["fastest_lap"] = _official_record_fastest_lap(response) or _session_fastest_lap(response)
             elif kind == "sprint":
                 output["sprint_fastest_lap"] = _session_fastest_lap(response)
     return output
