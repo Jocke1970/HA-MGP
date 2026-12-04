@@ -96,6 +96,8 @@ for category_name in ("MotoGP","Moto2","Moto3"):
                         print("MOTO3 RACE LINE",ix,repr(line[:205]),flush=True)
                 frags=mod._read_fragments(pg)
                 print("MOTO3 RACE FRAG COUNT",len(frags),flush=True)
+                for ix,(fx,fy,ft) in enumerate(frags[45:105],45):
+                    print("MOTO3 RACE RAW",ix,fx,fy,repr(ft[:110]),flush=True)
                 for ix,(fx,fy,ft) in enumerate(frags[:110]):
                     if ("Runs=" in ft or
                         re.search(r"^\\d{1,2}[':]\\d{2}\\.\\d{3}",ft) or
