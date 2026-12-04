@@ -54,6 +54,7 @@ print("ANALYSIS THEORETICAL:",{
 print("=== VALENCIA ALL-SESSION SECTOR ANALYSIS ===",flush=True)
 import json
 import urllib.parse
+import re
 from urllib.parse import urlsplit
 ROOT="https://api.motogp.pulselive.com/motogp/v1"
 def get_json(path,params=None):
@@ -84,6 +85,22 @@ for category_name in ("MotoGP","Moto2","Moto3"):
             continue
         with urllib.request.urlopen(urllib.request.Request(link,headers={"Accept":"application/pdf"}),timeout=20) as response:
             pdf_data=response.read(1500001)
+        if category_name=="Moto3" and kind=="race":
+            sample_reader=PdfReader(BytesIO(pdf_data))
+            print("MOTO3 RACE pages",len(sample_reader.pages),flush=True)
+            for page_i,pg in enumerate(sample_reader.pages[:1]):
+                print("MOTO3 RACE page sample",page_i,flush=True)
+                lines=(pg.extract_text(extraction_mode="layout") or "").splitlines()
+                for ix,line in enumerate(lines[:55]):
+                    if line.strip():
+                        print("MOTO3 RACE LINE",ix,repr(line[:205]),flush=True)
+                frags=mod._read_fragments(pg)
+                print("MOTO3 RACE FRAG COUNT",len(frags),flush=True)
+                for ix,(fx,fy,ft) in enumerate(frags[:110]):
+                    if ("Runs=" in ft or
+                        re.search(r"^\\d{1,2}[':]\\d{2}\\.\\d{3}",ft) or
+                        (" " in ft and ft[0].isupper() and len(ft)<45)):
+                        print("MOTO3 RACE FRAG",ix,fx,fy,repr(ft[:110]),flush=True)
         parsed=mod.parse_analysis_pdf(pdf_data,session_id=row["id"],category=category["id"])
         computed=th.theoretical_session_lap(parsed,session_id=row["id"],category=category["id"])
         print("ALL-SESSION",category_name,kind,
