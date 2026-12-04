@@ -113,10 +113,16 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
 
  assert.match(src,/min-height:152px/,'podium winner has raised step');
  assert.match(c.root.innerHTML,/Snabbaste racevarv/,'explicit fastest race lap displayed');
- assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('mgp-season-fastest'),'race fastest lap follows podium in header');
- assert.ok(c.root.innerHTML.indexOf('mgp-season-fastest')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),'race fastest lap precedes Pole and Sprint');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('data-mgp-lap-session="race"'),'race comparison follows podium in header');
+ assert.ok(c.root.innerHTML.indexOf('data-mgp-lap-session="race"')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),'race comparison precedes Pole and Sprint');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
- assert.match(c.root.innerHTML,/Sprint Ace · 1:31.123/,'explicit fastest sprint lap is rendered');
+ assert.match(c.root.innerHTML,/Sprint Ace/,'sprint fastest rider is rendered');
+ assert.match(c.root.innerHTML,/1:31.123/,'sprint fastest time is rendered');
+ assert.match(c.root.innerHTML,/data-mgp-lap-session="q2"/,'Q2 has expandable theoretical summary');
+ assert.match(c.root.innerHTML,/data-mgp-lap-session="sprint"/,'Sprint has expandable theoretical summary');
+ assert.match(c.root.innerHTML,/data-mgp-lap-session="race"/,'Race has expandable theoretical summary');
+ assert.match(c.root.innerHTML,/Sektordata saknas/,'no fabricated theoretical values when source is absent');
+ assert.match(c.root.innerHTML,/Ingen verifierad sektoranalys/,'empty expander tells user why data is missing');
  assert.match(c.root.innerHTML,/<span>Sprint<b>Sprinter<\/b>/,'sprint winner selected by official rank P1');
  assert.ok(c.root.innerHTML.includes('Officiell sprintanalys (PDF)'),'verified official Analysis PDF source link is offered');
  assert.match(c.root.innerHTML,/data-status="verified" aria-label="Verifierat kval"/,'official Q2 pole gets green status');
@@ -128,7 +134,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.match(c.root.innerHTML,/Moto3 Pole · 1:47.210/,'Moto3 has its own qualifying result');
  assert.match(c.root.innerHTML,/Moto3 Winner/,'Moto3 race result from Moto3 source');
  assert.match(c.root.innerHTML,/Moto3 Fastest · 1:48.012/,'Moto3 fastest race lap displayed independently');
- assert.doesNotMatch(c.root.innerHTML,/Sprint Ace · 1:31.123/,'no MotoGP sprint fastest lap leakage into Moto3');
+ assert.doesNotMatch(c.root.innerHTML,/Sprint Ace/,'no MotoGP sprint fastest lap leakage into Moto3');
  c._click({target:clickTarget('data-mgp-season-close','')});
  c._click({target:clickTarget('data-mgp-season-event','second-id')});
  assert.equal(calls,1,'future GP does not fetch results');
