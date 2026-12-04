@@ -400,6 +400,86 @@ class Tests(unittest.TestCase):
         finally:
             WS.parse_sprint_fastest_pdf = original
 
+    def test_theoretical_lap_from_verified_analysis_session(self):
+        class AnalysisApi(FakeApi):
+            async def async_get_sessions(self, eid, cid):
+                rows = await super().async_get_sessions(eid, cid)
+                for row in rows:
+                    if row.get("type") == "RAC":
+                        row["session_files"] = {
+                            "analysis": {"url":
+                                "https://resources.motogp.com/files/results/2026/VAL/MotoGP/RAC/Analysis.pdf"}
+                        }
+                return rows
+
+            async def async_get_official_pdf(self, url):
+                self.requested_url = url
+                return b"%PDF-1.6 fake fixture"
+
+        self.api = AnalysisApi()
+        self.co.api = self.api
+        original = WS.parse_analysis_pdf
+        def fake_laps(content, *, session_id, category):
+            # Two rider signatures, five reconciled actual laps; Fast Rider
+            # matches classification's official 1:29.100 for this session.
+            return [
+                {"session_id": session_id, "category": category,
+                 "rider_id": f"rider-{i%2}", "rider": f"Rider {i%2}",
+                 "lap": i+1, "valid": True,
+                 "sectors": ["20.000", "22.000", "23.000", "24.100"],
+                 "lap_time": "1:29.100", "speed_kmh": 332.1}
+                for i in range(5)
+            ]
+        WS.parse_analysis_pdf = fake_laps
+        try:
+            result = self.call()
+            self.assertIsNone(result.error)
+            for group in result.result["categories"].values():
+                theoretical = group["theoretical_laps"]["race"]
+                self.assertEqual(theoretical["theoretical_time"], "1:29.100")
+                self.assertEqual(theoretical["fastest_actual_time"], "1:29.100")
+                self.assertEqual(len(theoretical["sectors"]), 4)
+                self.assertEqual(theoretical["valid_laps"], 5)
+                self.assertNotIn("top_speed_by_rider", theoretical,
+                                 "Never expose a full rider-speed history")
+        finally:
+            WS.parse_analysis_pdf = original
+
+    def test_theoretical_analysis_rejects_mismatched_actual_lap(self):
+        class AnalysisApi(FakeApi):
+            async def async_get_sessions(self, eid, cid):
+                rows = await super().async_get_sessions(eid, cid)
+                for row in rows:
+                    if row.get("type") == "RAC":
+                        row["session_files"] = {
+                            "analysis": {"url":
+                                "https://resources.motogp.com/files/results/2026/VAL/MotoGP/RAC/Analysis.pdf"}
+                        }
+                return rows
+
+            async def async_get_official_pdf(self, url):
+                return b"%PDF-1.6 fake fixture"
+
+        self.api = AnalysisApi()
+        self.co.api = self.api
+        original = WS.parse_analysis_pdf
+        WS.parse_analysis_pdf = lambda content, *, session_id, category: [
+            {"session_id": session_id, "category": category,
+             "rider_id": "wrong", "rider": "Other", "lap": i+1,
+             "valid": True,
+             "sectors": ["20.000", "22.000", "23.000", "25.100"],
+             "lap_time": "1:30.100"}
+            for i in range(5)
+        ]
+        try:
+            result = self.call()
+            self.assertIsNone(result.error)
+            for group in result.result["categories"].values():
+                self.assertNotIn("race", group.get("theoretical_laps", {}),
+                    "Cross-session or incorrect fastest actual must be rejected")
+        finally:
+            WS.parse_analysis_pdf = original
+
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
         self.assertEqual(self.call().error, "not_available")
