@@ -24,3 +24,41 @@ Documentation source: official MotoGP Analysis PDFs contain columns
 validity symbols before normalizing into this contract. Do not mix Q1/Q2,
 Sprint and Race. License constraints described in historical-timing-analysis.md
 remain in force.
+
+## Inline UI contract (dev)
+
+The calendar result detail now renders a paired **actual vs theoretical** comparison in each session:
+
+- **Race**: directly under the podium in the GP header.
+- **Sprint**: inside the existing Sprint tile below its winner (MotoGP only).
+- **Q2**: inside the Pole tile, preserving the existing verified Q2 indicator.
+- Clicking the comparison's native `<details>` summary expands T1–T4 with sector time, rider name and lap number in place. No popup.
+- Missing analysis shows **Ej tillgänglig** and a source-missing explanation instead of synthesizing timing values. The actual lap from Pulselive or the official Sprint Classification PDF remains usable.
+
+The future server response for one class may include:
+
+```json
+{
+  "theoretical_laps": {
+    "race": {
+      "available": true,
+      "theoretical_time": "1:28.400",
+      "gap_to_actual_ms": 1711,
+      "sectors": [
+        {"sector": 1, "time": "21.200", "rider": "Rider A", "lap": 3},
+        {"sector": 2, "time": "21.300", "rider": "Rider B", "lap": 5},
+        {"sector": 3, "time": "22.200", "rider": "Rider C", "lap": 7},
+        {"sector": 4, "time": "23.700", "rider": "Rider D", "lap": 4}
+      ]
+    }
+  }
+}
+```
+
+**Example values only, from regression fixtures – not a real race.** The same
+contract may include `q2` and `sprint` separately. The backend must compute
+and validate these values from official Analysis source, enforce the session
+and class boundary, and never expose sector data while no-spoiler is enabled.
+The UI does not itself fetch PDF sectors, perform synthetic calculations, or
+assert that theoretical times are available. The analysis importer remains
+the next separate development step.
