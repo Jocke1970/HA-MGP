@@ -103,6 +103,13 @@ for category_name in ("MotoGP","Moto2","Moto3"):
                 conflicted=[(k,v) for k,v in duplicates.items()
                             if len(v)>1 and len(set(v))>1]
                 print("MOTO3 DUPES",len(all_page_rows),len(conflicted),conflicted[:12],flush=True)
+                for page_ix,pg in enumerate(sample_reader.pages):
+                    frag=mod._read_fragments(pg)
+                    for q,part in enumerate(frag):
+                        if "Runs=" in part[2]:
+                            preceding=[(x[2], bool(mod._NAME.fullmatch(" ".join(x[2].split())))) for x in frag[max(0,q-5):q]]
+                            print("MOTO3 RIDER HEADER",page_ix+1,preceding,flush=True)
+
                 print("MOTO3 RACE FRAG COUNT",len(frags),flush=True)
                 print("MOTO3 RULES",
                     "name", bool(mod._NAME.fullmatch("David ALMANSA")),
