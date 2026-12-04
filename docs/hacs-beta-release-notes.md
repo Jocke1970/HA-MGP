@@ -1,14 +1,15 @@
-# HA-MGP 2026.12.0b2 – VM-ställning, kval, podium och racepoäng
+# HA-MGP 2026.12.0b3 – livetiminglayout för GP-resultat
 
-**HACS beta:** `2026.12.0b2` · **Frontend:** `0.3.0-dev.104`
+**HACS beta:** `2026.12.0b3` · **Frontend:** `0.3.0-dev.104`
 
-- VM-ställningen läses från MotoGP-sensorns kategoriindelade attribut med fallback till äldre standings-format när det finns. När data saknas visas en tydlig förklaring.
-- Saknad Q2-klassificering från integrationens hämtning benämns nu `Kvaldata saknas`, inte att den officiella kvalificeringen saknar verifiering.
-- Utökad, explicit igenkänning av Q2-benämningar utan att tolka Q1 som pole position.
-- En tydligare pall för raceplacering 1–3, med guld/silver/brons och poäng.
-- Snabbaste racevarv och racepoäng visas när Pulselive faktiskt levererar dessa fält; inga saknade tider eller poäng gissas.
-- Behåller december-b1:s vinterkalender, 2027 års försäsongstester, historik och tidigare no-spoiler/TV-delay.
+- GP-detaljerna använder en bredare, nästan fullhöjdsvy i stället för en liten flytande popup.
+- Prispallen visas i headern och byggs direkt från samma rangsorterade, officiella resultatlista som klassificeringen.
+- Podiumplacering 1–3 verifieras mot rank i regressionstesterna, inklusive osorterade API-svar.
+- Pole och Sprint ligger under prispallen, före resultatlistan.
+- Klassificeringen använder kompakt, livetimingliknande layout med förare/team, tider och eventuella poäng från källan.
+- Baninformation och banbild ligger i en separat expander efter resultatlistan.
+- Tidigare vinterkalender, VM-ställning, Q2-kontroller, snabbaste racevarv och spoiler-/TV-delay-funktioner behålls.
 
-**Test i HA:** Granska förarställningen för 2026, både verifierat Q2-resultat och saknad Q2-data, racepodium 1–3, snabbaste varv och poängkolumn för MotoGP/Moto2/Moto3. Kontrollera spoilerläge och årsbyte. Observera att den här releasen inte bekräftar alla enskilda GP-klassificeringar i live-HA.
+**Test i HA:** Öppna avslutat GP och kontrollera att vinnaren, P2 och P3 i headern överensstämmer med resultatlistan; kontrollera placering/ordning, Pole, Sprint, snabbaste varv, poäng, klassbyte MotoGP/Moto2/Moto3 och mobilvyn. Källdata för enskilda GP behöver fortfarande verifieras i din HA-installation.
 
-**Rollback:** `2026.12.0b1`. `main` lämnas orörd.
+**Rollback:** `2026.12.0b2`. `main` lämnas orörd.

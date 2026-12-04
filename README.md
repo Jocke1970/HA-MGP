@@ -2,11 +2,18 @@
 
 Inofficiell Home Assistant-integration för MotoGP, Moto2 och Moto3. Backend och frontend för kalender, sessioner, livetiming, resultat, rekord, VM-ställning och historik.
 
-**Aktuell releasekandidat på dev: `2026.12.0b2` · Frontend `0.3.0-dev.104`.**
+**Aktuell releasekandidat på dev: `2026.12.0b3` · Frontend `0.3.0-dev.104`.**
 
 > En pushad beta-branch är inte samma sak som en publicerad HACS-release. Kontrollera [GitHub Releases](https://github.com/Jocke1970/HA-MGP/releases) för senast faktiskt installerbara version.
 
-## Nytt i december b2
+## Nytt i december b3
+- GP-detaljer i större, nästan fullhöjdsvy med prispallen i headern.
+- Samma sorterade raceklassificering driver både prispall och resultatlista, så placeringarna överensstämmer.
+- Pole och Sprint visas direkt under prispallen; resultatlistan får kompakt livetiminglayout med förare/team, tid och poäng.
+- Baninformation flyttas till en separat, utfällbar sektion efter resultatlistan.
+- Regressionstester skyddar placeringar och visningsordning.
+
+## Tidigare i december b2
 - VM-ställning får tydligare fallback och visas som saknad data i stället för att döljas.
 - Kvalstatus skiljer mellan saknad Q2-data i integrationen och officiellt verifierade resultat.
 - Förbättrat podium med pallsteg samt källstyrda racepoäng och snabbaste racevarv.
