@@ -10,8 +10,11 @@ never `official fastest lap`. A separate per-rider theoretical best can
 be derived later using only one rider's rows, but must be labeled differently.
 
 Implementation: `custom_components/motogp_sensor/theoretical_lap.py` is a
-**pure calculation module** plus tests. It does NOT fetch/parse PDFs or expose
-new data in HA until a source/permission-safe historical timing adapter is ready.
+**pure calculation module** plus tests. The `analysis_sector_pdf.py` adapter now
+extracts complete, non-cancelled laps from the verified official session's
+`Analysis.pdf`, and `event_results_ws.py` exposes only the resulting
+four-sector summary for Q2, Sprint or Race (plus the fastest actual time).
+No full lap archive is exposed or persisted.
 Inputs require explicit valid-lap flags and reconcile measured lap time to the
 four sector splits within 0.010 sec. Cancelled or partial laps never contribute.
 
@@ -62,3 +65,15 @@ and class boundary, and never expose sector data while no-spoiler is enabled.
 The UI does not itself fetch PDF sectors, perform synthetic calculations, or
 assert that theoretical times are available. The analysis importer remains
 the next separate development step.
+
+## Verification – Valencia 2026
+
+Real official Analysis PDF regression in `scripts/probe-analysis-layout.py`
+confirmed all seven relevant sessions: MotoGP Q2/Sprint/Race, Moto2 Q2/Race,
+and Moto3 Q2/Race. The PDF parser rejects `*` cancellations, incomplete
+rows and inconsistent sector sums and handles riders with apostrophes.
+Fastest actual time is checked against independently known session times;
+no cross-session or cross-category substitutions are permitted.
+
+Source terms may restrict re-publication; this project performs bounded,
+personal, on-demand summarization and keeps no bulk historical archive.

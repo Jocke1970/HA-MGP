@@ -13,6 +13,7 @@ on:
       - 'tests/test_historical_timing_source.py'
       - 'tests/test_theoretical_lap.py'
       - 'tests/test_sprint_fastest_pdf.py'
+      - 'tests/test_analysis_sector_pdf.py'
       - '.github/workflows/weekend-beta-check.yml'
   pull_request:
     branches: [dev, beta, main]
@@ -25,6 +26,7 @@ on:
       - 'tests/test_historical_timing_source.py'
       - 'tests/test_theoretical_lap.py'
       - 'tests/test_sprint_fastest_pdf.py'
+      - 'tests/test_analysis_sector_pdf.py'
       - '.github/workflows/weekend-beta-check.yml'
 
 permissions:
@@ -58,5 +60,6 @@ jobs:
           python -m unittest discover -s tests -p 'test_historical_timing_source.py' -v
           python -m unittest discover -s tests -p 'test_theoretical_lap.py' -v
           python -m unittest discover -s tests -p 'test_sprint_fastest_pdf.py' -v
+          python -m unittest discover -s tests -p 'test_analysis_sector_pdf.py' -v
       - name: Run archive regressions
         run: python -m unittest discover -s tests -p 'test_session_lap_archive.py' -v

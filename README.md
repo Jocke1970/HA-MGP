@@ -2,9 +2,16 @@
 
 Inofficiell Home Assistant-integration för MotoGP, Moto2 och Moto3. Backend och frontend för kalender, sessioner, livetiming, resultat, rekord, VM-ställning och historik.
 
-**Aktuell releasekandidat på dev: `2026.12.0b5` · Frontend `0.3.0-dev.104`.**
+**Aktuell releasekandidat på dev: `2026.12.0b6` · Frontend `0.3.0-dev.104`.**
 
 > En pushad beta-branch är inte samma sak som en publicerad HACS-release. Kontrollera [GitHub Releases](https://github.com/Jocke1970/HA-MGP/releases) för senast faktiskt installerbara version.
+
+## Nytt i december b6
+- **Teoretiska Q2-, Sprint- och Race-varvtider** från enbart den valda officiella sessions `Analysis.pdf`: T1–T4 och förare/varv per sektor, i en klickbar inline-expander bredvid faktisk snabbaste tid.
+- PDF:erna hämtas tillfälligt vid behov från verifierad Pulselive `session_files`-metadata, begränsad storlek och utan omdirigeringar. Inga fullständiga varvtabeller sparas eller skickas till frontend.
+- Säkerhetskontroller för censurerade sektorer (`*`), avvikande summor, dubbla förar-/varvidentiteter, Q2/Q1-isolering och matchning mot officiellt faktiskt snabbaste varv när sådant är känt.
+- Den officiella Valencia 2026-regressionen verifierar **7/7** sessioner med verkliga PDF-data inklusive MotoGP, Moto2 och Moto3. Källans rättighetsvillkor för återanvändning gäller fortfarande.
+- Nödvändigt PDF-läsarbibliotek `pypdf` installeras via HA-manifestet.
 
 ## Nytt i december b5
 - Snabbaste racevarv och sprintvarv kan härledas ur Pulselives klassificerade förares explicita `best_lap.time`, när det separata sessionstoppen `fastest_lap` saknas.

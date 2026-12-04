@@ -18,7 +18,21 @@ Official MotoGP timing reports include sprint/race lap analysis with lap time, s
 - The HA result card already displays `sprint_fastest_lap` when supplied. No frontend layout changes required.
 - Parser and WebSocket fallback regression tests run in Frontend CI; a transient on-demand PDF read is never a full historic lap archive.
 
-## Stage 3 – historical lap analyses NOT implemented
+## Stage 3 – theoretical Q2/Sprint/Race summary implemented in dev
+
+The `analysis_sector_pdf.py` adapter parses only complete valid lap/sector
+rows from a verified finished session's Analysis PDF, reconciles four splits
+against the measured lap and ignores starred cancellations. The
+`theoretical_lap.py` engine produces a four-sector ideal summary and best
+actual lap, with each sector attributed to its original rider/lap.
+
+The WebSocket result returns **only the theoretical summary** for each
+session and its provenance, not all lap rows, PDF pages or bulk rider data.
+7/7 Valencia 2026 Q2/Sprint/Race analyses validated against real official
+reports in the read-only GitHub diagnostic. The user's on-demand Home
+Assistant view remains subject to MotoGP timing rights restrictions.
+
+### Future scope – complete rider lap archives not implemented
 - Verify live session_files payloads against a real 2026 GP; there may be no Analysis link in some responses.
 - Evaluate terms/licensing. Official 2026 MotoGP timing reports explicitly restrict reproduction, storage and transmission of their results without consent; do not silently crawl or archive.
 - If permission/access allows, implement on-demand PDF parsing with verified rider number, session and lap identity; handle two-column PDF layout, out/in laps, asterisk-cancelled laps and incomplete rider entries.
