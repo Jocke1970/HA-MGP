@@ -316,8 +316,7 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
                             )
                             if extracted:
                                 output["sprint_fastest_lap"] = extracted
-                        except (MotogpApiError, ValueError, RuntimeError,
-                                ImportError, OSError) as err:
+                        except Exception as err:  # noqa: BLE001 - optional PDF must never break race results
                             _LOGGER.debug(
                                 "Official Sprint Classification PDF unavailable: %s",
                                 type(err).__name__,
