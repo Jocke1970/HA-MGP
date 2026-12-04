@@ -95,6 +95,14 @@ for category_name in ("MotoGP","Moto2","Moto3"):
                     if line.strip():
                         print("MOTO3 RACE LINE",ix,repr(line[:205]),flush=True)
                 frags=mod._read_fragments(pg)
+                all_page_rows=[r for p in sample_reader.pages for r in mod._parse_page(p,row["id"],category["id"])]
+                duplicates={}
+                for item in all_page_rows:
+                    k=(item["rider_id"],item["lap"])
+                    duplicates.setdefault(k,[]).append(item["lap_time"])
+                conflicted=[(k,v) for k,v in duplicates.items()
+                            if len(v)>1 and len(set(v))>1]
+                print("MOTO3 DUPES",len(all_page_rows),len(conflicted),conflicted[:12],flush=True)
                 print("MOTO3 RACE FRAG COUNT",len(frags),flush=True)
                 print("MOTO3 RULES",
                     "name", bool(mod._NAME.fullmatch("David ALMANSA")),
