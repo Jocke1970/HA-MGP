@@ -3,6 +3,8 @@
 import json
 import time
 from io import BytesIO
+import importlib.util
+from pathlib import Path
 from pypdf import PdfReader
 import urllib.error
 import urllib.parse
@@ -99,6 +101,14 @@ def probe_valencia_fastest_shapes(events, categories):
                         lines=page.splitlines()
                         hit=[line.strip()[:450] for line in lines if
                              "Fastest Lap" in line or "TISSOT SPRINT" in line]
+                        spec=importlib.util.spec_from_file_location(
+                            "sprint_pdf_probe",
+                            Path(__file__).resolve().parents[1] /
+                            "custom_components/motogp_sensor/sprint_fastest_pdf.py")
+                        mod=importlib.util.module_from_spec(spec)
+                        spec.loader.exec_module(mod)
+                        parsed=mod.parse_sprint_fastest_pdf(body)
+                        print(f"VALENCIA OFFICIAL PDF PARSER: {parsed}",flush=True)
                         print(f"VALENCIA OFFICIAL PDF: valid=true bytes={len(body)} "
                               f"pages={len(reader.pages)} fastest_rows={hit[:3]}",flush=True)
                     except Exception as exc:
