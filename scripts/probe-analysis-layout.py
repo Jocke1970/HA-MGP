@@ -96,6 +96,20 @@ for category_name in ("MotoGP","Moto2","Moto3"):
                         print("MOTO3 RACE LINE",ix,repr(line[:205]),flush=True)
                 frags=mod._read_fragments(pg)
                 print("MOTO3 RACE FRAG COUNT",len(frags),flush=True)
+                print("MOTO3 RULES",
+                    "name", bool(mod._NAME.fullmatch("David ALMANSA")),
+                    "lap", bool(mod._LAP_TIME.fullmatch("1'43.053")),
+                    "ms", mod._milliseconds("1'43.053"),
+                    "pageparsed",len(mod._parse_page(pg,row["id"],category["id"])),
+                    flush=True)
+                probe_page=frags
+                for pos in (39,45,46,47,48,49,50,51,52,53):
+                    fx,fy,ft=probe_page[pos]
+                    print("MOTO3 CHECK",pos,
+                        "name",bool(mod._NAME.fullmatch(" ".join(ft.split()))),
+                        "clock",bool(mod._LAP_TIME.fullmatch(ft)),
+                        "number",ft.isdigit(),
+                        "numeric",mod._NUM.fullmatch(ft) is not None,flush=True)
                 for ix,(fx,fy,ft) in enumerate(frags[45:105],45):
                     print("MOTO3 RACE RAW",ix,fx,fy,repr(ft[:110]),flush=True)
                 for ix,(fx,fy,ft) in enumerate(frags[:110]):
