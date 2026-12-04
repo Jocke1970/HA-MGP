@@ -20,5 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install PDF diagnostics reader
+        run: python3 -m pip install 'pypdf>=5,<6'
       - name: Probe public Pulselive responses (read-only)
         run: python3 -u scripts/probe-pulselive-api.py
