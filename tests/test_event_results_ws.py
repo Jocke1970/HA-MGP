@@ -387,6 +387,7 @@ class Tests(unittest.TestCase):
 
         self.api = LinkedOfficialPdfApi()
         self.co.api = self.api
+        self.co._event_results_cache = {}
         WS.parse_sprint_fastest_pdf = lambda content: {
             "rider": "Marco BEZZECCHI", "time": "01:28.888",
             "lap": 2, "source": "official_sprint_classification_pdf"
