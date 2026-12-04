@@ -144,7 +144,7 @@ class Tests(unittest.TestCase):
                          {"rider": "gp-q2-winner", "time": "1:30.111", "session": "Q2"})
         self.assertEqual(c.result["categories"]["Moto2"]["race"][0]["rider"], "m2-race-winner")
         self.assertEqual(c.result["categories"]["MotoGP"]["fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100", "source": "explicit_fastest_lap"})
-        self.assertEqual(c.result["categories"]["MotoGP"]["sprint_fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
+        self.assertEqual(c.result["categories"]["MotoGP"]["sprint_fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100", "source": "explicit_fastest_lap"})
         self.assertTrue(all(not x.endswith(("q1", "future")) for x in self.api.classification_calls))
         self.assertEqual(len(self.api.sessions_calls), 3)
         self.assertEqual(c.result["categories"]["MotoGP"]["analysis_documents"]["sprint"], "https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf")
