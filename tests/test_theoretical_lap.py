@@ -12,7 +12,7 @@ SPEC.loader.exec_module(MOD)
 def lap(session, category, rider_id, name, number, times, speed=300, valid=True):
     return {"session_id": session, "category": category, "rider_id": rider_id,
             "rider": name, "lap": number, "sectors": times,
-            "lap_time": round(sum(times), 3), "speed_kmh": speed, "valid": valid}
+            "lap_time": round(sum(t for t in times if isinstance(t, (int, float))), 3), "speed_kmh": speed, "valid": valid}
 
 
 class TheoryTests(unittest.TestCase):
