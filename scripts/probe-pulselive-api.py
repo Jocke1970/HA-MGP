@@ -2,10 +2,8 @@
 """Read-only, rate-limited Pulselive response-shape diagnostic; no credentials or HA."""
 import json
 import time
-import shutil
-import subprocess
-import tempfile
-import os
+from io import BytesIO
+from pypdf import PdfReader
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -89,30 +87,24 @@ def probe_valencia_fastest_shapes(events, categories):
                 link=f.get("url") if isinstance(f,dict) else None
                 if isinstance(link,str) and link.startswith(
                     "https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/"
-                ) and link.endswith("/Classification.pdf") and shutil.which("pdftotext"):
+                ) and link.endswith("/Classification.pdf"):
                     try:
                         request=urllib.request.Request(link,headers=HEADERS)
                         with urllib.request.urlopen(request,timeout=18) as response:
                             body=response.read(1500001)
                         if not body.startswith(b"%PDF") or len(body)>1500000:
                             raise ValueError("Invalid/oversized official PDF")
-                        with tempfile.NamedTemporaryFile(suffix=".pdf",delete=False) as temp:
-                            temp.write(body)
-                            pdf_path=temp.name
-                        try:
-                            process=subprocess.run(
-                                ["pdftotext","-f","1","-l","2","-layout",pdf_path,"-"],
-                                capture_output=True,text=True,timeout=12,check=True)
-                            lines=process.stdout.splitlines()
-                            hit=[line.strip()[:170] for line in lines if
-                                 "Fastest Lap" in line or "TISSOT SPRINT" in line]
-                            print(f"VALENCIA OFFICIAL PDF: valid=true bytes={len(body)} "
-                                  f"lines={len(lines)} fastest_rows={hit[:3]}",flush=True)
-                        finally:
-                            os.unlink(pdf_path)
+                        reader=PdfReader(BytesIO(body))
+                        page=reader.pages[0].extract_text(extraction_mode="layout")
+                        lines=page.splitlines()
+                        hit=[line.strip()[:170] for line in lines if
+                             "Fastest Lap" in line or "TISSOT SPRINT" in line]
+                        print(f"VALENCIA OFFICIAL PDF: valid=true bytes={len(body)} "
+                              f"pages={len(reader.pages)} fastest_rows={hit[:3]}",flush=True)
                     except Exception as exc:
                         print(f"VALENCIA OFFICIAL PDF: {type(exc).__name__} "
                               f"{str(exc)[:100]}",flush=True)
+
             files=match.get("session_files")
             if isinstance(files,(dict,list)):
                 print(f"VALENCIA DOCS: class={cls} session={kind} "
