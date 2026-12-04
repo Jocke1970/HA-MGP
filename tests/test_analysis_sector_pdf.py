@@ -54,6 +54,29 @@ class TestAnalysis(unittest.TestCase):
                 self.assertEqual(len(rows),2)
                 self.assertEqual([x["rider"] for x in rows],["Joel ESTEBAN",name])
 
+    def test_misano_separate_cancelled_sector_and_pit_marker(self):
+        # Actual 2026 Misano Q2 shape: lap 5 has an isolated '*' at
+        # x=137 and a 'P' in the speed/last-sector fragment.
+        valid = [(91,619,"Marco BEZZECCHI"),(91,597,"Runs=2"),
+                 (59,524.1,"1'29.982"),(40,524.1,"4"),
+                 (0,0,"25.233"),(151.1,524.1,"20.101 24.317"),
+                 (264.2,524.1,"299.1"),(226.7,524.1,"20.331")]
+        rejected = [(59,512.2,"1'28.554"),(40,512.2,"5"),
+                    (0,0,"26.317"),(151.1,512.2,"20.403 25.492"),
+                    (264.2,512.2,"291.8 P 16.342"),(137.0,512.2,"*")]
+        rows=module._parse_page(FakePage(valid+rejected),"q2","MotoGP")
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["lap_time"],"1:29.982")
+        self.assertEqual(rows[0]["lap"],4)
+
+        # The cancellation '*' alone must suffice, even without pit 'P'.
+        without_p=[(x,y,v.replace(" P "," ")) for x,y,v in rejected]
+        rows=module._parse_page(FakePage(valid+without_p),"q2","MotoGP")
+        self.assertEqual(len(rows),1)
+        # A non-cancelled pit entry is also ineligible as a fast lap.
+        pit_only=[(x,y,v) for x,y,v in rejected if v!="*"]
+        self.assertEqual(len(module._parse_page(FakePage(valid+pit_only),"q2","MotoGP")),1)
+
     def test_reject_cancelled_and_misaligned_rows(self):
         fragments = [(91,619,"Marco BEZZECCHI"),(91,597,"Runs=1"),
                      (59,547.9,"1'28.888*"),(40,547.9,"2"),
