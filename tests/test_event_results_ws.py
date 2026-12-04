@@ -248,6 +248,45 @@ class Tests(unittest.TestCase):
         }))
         self.assertEqual(WS._valid_lap_milliseconds("1'39.100"), 99100)
 
+    def test_fastest_lap_diagnostics_identify_missing_source_field(self):
+        missing = WS._fastest_lap_diagnostic({"classification": [
+            {"rider": {"full_name": "A"}, "time": "40:01.100"},
+            {"rider": {"full_name": "B"}, "time": "40:02.100"},
+        ]})
+        self.assertEqual(missing["reason"], "best_lap_absent")
+        self.assertEqual(missing["entries"], 2)
+        self.assertEqual(missing["best_lap_time_valid"], 0)
+
+        bad = WS._fastest_lap_diagnostic({"classification": [
+            {"rider": {"full_name": "A"}, "best_lap": {"time": "not-a-lap"}}
+        ]})
+        self.assertEqual(bad["reason"], "best_lap_time_format")
+        self.assertEqual(bad["best_lap_format_rejected"], 1)
+
+        good = WS._fastest_lap_diagnostic({"classification": [
+            {"rider": {"full_name": "A"}, "best_lap": {"time": "01:29.458"}},
+            {"rider": {"full_name": "B"}, "best_lap": None},
+        ]})
+        self.assertEqual(good["reason"], "lap_available")
+        self.assertEqual(good["best_lap_time_valid"], 1)
+
+    def test_ws_reports_missing_lap_source_without_inventing_time(self):
+        class MissingLapApi(FakeApi):
+            async def async_get_classification(self, sid):
+                payload = await super().async_get_classification(sid)
+                payload.pop("fastest_lap", None)
+                return payload
+
+        self.api = MissingLapApi()
+        self.co.api = self.api
+        result = self.call()
+        self.assertIsNone(result.error)
+        for group in result.result["categories"].values():
+            self.assertIsNone(group["fastest_lap"])
+            self.assertEqual(group["lap_diagnostics"]["race"]["reason"], "best_lap_absent")
+            self.assertIsNone(group["sprint_fastest_lap"])
+            self.assertEqual(group["lap_diagnostics"]["sprint"]["reason"], "best_lap_absent")
+
     def test_explicit_event_whitelist_and_result_escape(self):
         self.co.static["events"][0]["test"] = True
         self.assertEqual(self.call().error, "not_available")
