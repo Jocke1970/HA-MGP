@@ -30,3 +30,23 @@ pdf.pages[0].extract_text(visitor_text=visitor)
 for index,entry in enumerate(items):
     if any(key in entry[2] for key in ("1'28.888","20.883","22.975","328.9","Marco BEZZECCHI","1'29.319","332.1","23.233")):
         print("PDF FRAG",index,"near",items[max(0,index-2):index+5],flush=True)
+
+import importlib.util
+from pathlib import Path
+src=Path(__file__).resolve().parents[1]/"custom_components/motogp_sensor"
+spec=importlib.util.spec_from_file_location("analysis_sector_pdf_probe",src/"analysis_sector_pdf.py")
+mod=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+laps=mod.parse_analysis_pdf(body,session_id="verified-valencia-sprint",category="MotoGP")
+print("ANALYSIS PARSER: valid_complete_laps",len(laps),
+      "rider_count",len(set(r["rider"] for r in laps)),flush=True)
+ths=importlib.util.spec_from_file_location("theoretical_lap_probe",src/"theoretical_lap.py")
+th=importlib.util.module_from_spec(ths)
+ths.loader.exec_module(th)
+result=th.theoretical_session_lap(laps,session_id="verified-valencia-sprint",category="MotoGP")
+print("ANALYSIS THEORETICAL:",{
+  "available":result.get("available"),"valid_laps":result.get("valid_laps"),
+  "ideal":result.get("theoretical_time"),
+  "actual":result.get("fastest_actual_time"),
+  "best_sectors":len(result.get("sectors",[]))
+},flush=True)
