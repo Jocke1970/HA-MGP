@@ -122,6 +122,10 @@ else:
               "pole_time":p1.get("time"),"best_lap":p1.get("best_lap"),
               "p1_keys":list(p1)[:25]
             },flush=True)
+            if computed.get("fastest_actual_time")!="1:29.982":
+                raise RuntimeError("Misano Q2 PDF parser included cancelled or pit lap")
+            print("MISANO Q2 VERIFIED:",computed["fastest_actual_time"],
+                  computed["theoretical_time"],"valid",len(laps),flush=True)
             print("MISANO Q2 rider_samples",list(sorted(set(x["rider"] for x in laps)))[:20],flush=True)
             for item in sorted(laps,key=lambda v: float(v["lap_time"].split(":")[0])*60+float(v["lap_time"].split(":")[1]))[:12]:
                 print("MISANO Q2 FAST ROW",item["rider"],"lap",item["lap"],
