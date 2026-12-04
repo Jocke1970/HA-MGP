@@ -1,17 +1,14 @@
-# HA-MGP 2026.12.0b4 – inline GP-detaljer, Q2 och snabbaste varv
+# HA-MGP 2026.12.0b5 – snabbaste race-/sprintvarv och Moto3
 
-**HACS beta:** `2026.12.0b4` · **Frontend:** `0.3.0-dev.104`
+**HACS beta:** `2026.12.0b5` · **Frontend:** `0.3.0-dev.104`
 
-- GP-detaljerna visas nu i en inline-panel i kalenderkortet i stället för en flytande modal.
-- Prispallen och klassificeringen fortsätter att använda samma positionssorterade resultat.
-- Snabbaste racevarv visas i headern under pallen när Pulselive faktiskt levererar uppgiften.
-- Sprint-rutan kan visa snabbaste sprintvarv från ett uttryckligt officiellt fält, utan att gissa varvtid.
-- Pole/Q2 kan läsa den kvalificerade P1-förarens explicita best-lap-tid om ett generellt tidsfält saknas.
-- Baninformationen ligger i utfällbar sektion efter resultatlistan.
-- Regressionstester täcker inline-visning, identifiering av Q2-best-lap samt snabbaste sprintvarv.
+- När Pulselives separata `fastest_lap`-fält saknas jämför b5 varje förares dokumenterade `best_lap.time` i **rätt avslutad Race- eller Sprint-session** för respektive klass.
+- Varvtider formatkontrolleras, och loppets totala sluttid används aldrig som snabbaste varv.
+- Källfält märks `explicit_fastest_lap` respektive `classification_best_lap` så ursprunget kan spåras.
+- Sprintvinnaren väljs från klassificerad position P1 även vid osorterad API-ordning.
+- MotoGP/Moto2/Moto3 testas för isolerade race-, kval- och varvtidsresultat; Moto3 får ingen MotoGP-sprintruta.
+- Under utveckling finns även en begränsad upptäckt av officiella Analysis-PDF-länkar (utan PDF-nedladdning) samt en fristående beräkningsmodul för teoretiska sektortider. Dessa är **inte färdiga varvtidsfunktioner i HA**.
 
-**Ej i b4:** historiska varv-för-varv-listor för äldre GP och högsta toppfart per förare. Det arbetet kommer i nästa dev.
+**Verifiering efter installation:** Kontrollera ett avslutat GP för MotoGP, Moto2 och Moto3; jämför snabbaste racevarv, sprintvinnare och snabbaste sprintvarv med officiell klassificering. CI bekräftar logik och layout med kontrollerade data, men verklig 2026-API-täckning och mobil-/spoiler-vy behöver fortsatt praktiskt test.
 
-**Test i HA:** Kontrollera Valencia GP och andra avslutade GP, MotoGP/Moto2/Moto3, Pole/Q2, podium och raceklassificering, snabbaste racevarv och sprintvarv samt inline-visningen. Kontrollera no-spoiler och mobilvy. Faktiska Q2-/varvdatakällor behöver fortsatt verifieras mot respektive session.
-
-**Rollback:** `2026.12.0b3`. `main` lämnas orörd.
+**Rollback:** `2026.12.0b4`. `main` lämnas orörd.
