@@ -84,6 +84,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_historical_timing_source.py' -v
           python3 -m unittest discover -s tests -p 'test_theoretical_lap.py' -v
           python3 -m unittest discover -s tests -p 'test_sprint_fastest_pdf.py' -v
+          python3 -m unittest discover -s tests -p 'test_analysis_sector_pdf.py' -v
           python3 -m unittest discover -s tests -p 'test_api_probe_ws.py' -v
           python3 -m compileall -q custom_components/motogp_sensor
 
