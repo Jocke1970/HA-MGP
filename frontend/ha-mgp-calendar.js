@@ -396,6 +396,7 @@
       const pole=group?.pole;
       const results=Array.isArray(group?.race)?group.race:[];
       const sprint=Array.isArray(group?.sprint)?group.sprint:[];
+      const sprintWinner=sprint.find(r=>Number(r?.position)===1);
       // Both the podium and the timing-style classification share one immutable
       // rank-indexed result list. Never derive one from another session/cache.
       const raceRanking=results.map(r=>({...r,rank:Number(r.position)}))
@@ -448,7 +449,7 @@
           '" title="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
           '"></i><b>'+
           (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
-          (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b>'+
+          (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprintWinner?esc(sprintWinner.rider||'—'):'Ej tillgängligt')+'</b>'+
             (group?.sprint_fastest_lap?.rider&&group?.sprint_fastest_lap?.time?
               '<small>Snabbaste sprintvarv: '+esc(group.sprint_fastest_lap.rider+' · '+group.sprint_fastest_lap.time)+'</small>':'')+
             sprintDocumentHtml+'</span>':'')+
