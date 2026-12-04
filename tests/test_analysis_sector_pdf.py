@@ -1,0 +1,54 @@
+"""Conservative PDF sector parsing and valid-only theoretical time."""
+from pathlib import Path
+import importlib.util
+import unittest
+
+PATH = Path(__file__).resolve().parents[1] / "custom_components/motogp_sensor/analysis_sector_pdf.py"
+spec = importlib.util.spec_from_file_location("analysis_sector_pdf_test", PATH)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+class FakePage:
+    def __init__(self, fragments):
+        self.fragments = fragments
+
+    def extract_text(self, visitor_text):
+        for x, y, value in self.fragments:
+            visitor_text(value, [1,0,0,1,0,0], [1,0,0,1,x,y], None, 9)
+
+
+class TestAnalysis(unittest.TestCase):
+    def test_one_real_looking_full_lap_and_glued_speed(self):
+        fragments = [
+            (91, 619, "Marco BEZZECCHI"),
+            (91, 597, "Runs=1"),
+            (59, 547.9, "1'28.888"),
+            (40, 547.9, "2"),
+            (0, 0, "20.883 22.912 22.118"),
+            (264, 547.9, "328.9 22.975"),
+            (59, 536.0, "1'29.319"),
+            (40, 536.0, "3"),
+            (0, 0, "20.863"),
+            (151, 536.0, "22.940 22.283 332.123.233"),
+        ]
+        rows = module._parse_page(FakePage(fragments), "sprint-uuid", "MotoGP")
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["sectors"], ["20.883","22.912","22.118","22.975"])
+        self.assertEqual(rows[1]["sectors"], ["20.863","22.940","22.283","23.233"])
+        self.assertEqual(rows[1]["speed_kmh"], 332.1)
+        self.assertEqual(rows[0]["rider"], "Marco BEZZECCHI")
+
+    def test_reject_cancelled_and_misaligned_rows(self):
+        fragments = [(91,619,"Marco BEZZECCHI"),(91,597,"Runs=1"),
+                     (59,547.9,"1'28.888*"),(40,547.9,"2"),
+                     (0,0,"20.883 22.912 22.118"),
+                     (264,547.9,"328.9 22.975")]
+        self.assertEqual(module._parse_page(FakePage(fragments),"s","MotoGP"),[])
+        fragments[2]=(59,547.9,"1'28.888")
+        fragments[5]=(264,547.9,"328.9 22.995")
+        self.assertEqual(module._parse_page(FakePage(fragments),"s","MotoGP"),[])
+
+
+if __name__ == "__main__":
+    unittest.main()
