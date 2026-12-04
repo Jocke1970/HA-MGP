@@ -147,6 +147,7 @@
     .mgp-season-dialog-body{flex:1 1 auto;min-height:0;overflow:visible;padding:14px 19px}
     .mgp-season-fastest{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:12px;padding:8px 11px;background:var(--secondary-background-color,rgba(127,127,127,.06));border-radius:8px}
     .mgp-season-fastest strong{font-weight:850;font-variant-numeric:tabular-nums}
+    .mgp-season-fastest-missing small{color:var(--secondary-text-color);font-size:11px}
     .mgp-season-track-details{margin:18px 0 0;padding:12px;border:1px solid var(--divider-color,#ddd);border-radius:10px}
     .mgp-season-track-details>summary{cursor:pointer;font-size:13px;font-weight:800}
     .mgp-season-header-close{flex:0 0 auto;border:1px solid var(--divider-color,#ddd);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:inherit;width:34px;height:34px}
@@ -430,8 +431,20 @@
       const sprintDocumentHtml=typeof sprintDocument==='string'?
         '<a class="mgp-season-analysis-link" href="'+esc(sprintDocument)+'" target="_blank" rel="noopener noreferrer">Officiell sprintanalys (PDF)</a>':'';
       const fastest=group?.fastest_lap;
-      const fastestHtml=fastest?.rider&&fastest?.time?
-        '<div class="mgp-season-fastest"><span>⏱️ Snabbaste racevarv</span><strong>'+esc(fastest.rider+' · '+fastest.time)+'</strong></div>':'';
+      const lapReason=d=>{
+        if(!d||typeof d!=='object')return '';
+        if(d.reason==='best_lap_absent')return 'Pulselive saknar best_lap i klassificeringen';
+        if(d.reason==='best_lap_time_absent')return 'Pulselive saknar best_lap.time';
+        if(d.reason==='best_lap_time_format')return 'Varvtidsformatet känns inte igen';
+        if(d.reason==='rider_identity_missing')return 'Förare saknas för varvtiden';
+        if(d.reason==='classification_missing')return 'Klassificeringen saknas';
+        return d.reason==='lap_available'?'Varvtidsdata hittad, men kunde inte visas':'';
+      };
+      const raceMissing=!fastest?.rider||!fastest?.time;
+      const fastestHtml=!raceMissing?
+        '<div class="mgp-season-fastest"><span>⏱️ Snabbaste racevarv</span><strong>'+esc(fastest.rider+' · '+fastest.time)+'</strong></div>':
+        (lapReason(group?.lap_diagnostics?.race)?
+          '<div class="mgp-season-fastest mgp-season-fastest-missing"><span>⏱️ Snabbaste racevarv</span><small>'+esc(lapReason(group.lap_diagnostics.race))+'</small></div>':'');
       const resultsHtml=selected.test?
         '<p class="mgp-season-detail-note">Testsessioner ger inga VM-poäng. '+
         'Livetiming och resultat kopplas in först när motsvarande Pulselive-ID är verifierade. '+
@@ -451,7 +464,9 @@
           (pole?.rider&&pole?.time?esc(pole.rider+' · '+pole.time):'Kvaldata saknas i integrationens hämtning')+'</b></span>'+
           (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprintWinner?esc(sprintWinner.rider||'—'):'Ej tillgängligt')+'</b>'+
             (group?.sprint_fastest_lap?.rider&&group?.sprint_fastest_lap?.time?
-              '<small>Snabbaste sprintvarv: '+esc(group.sprint_fastest_lap.rider+' · '+group.sprint_fastest_lap.time)+'</small>':'')+
+              '<small>Snabbaste sprintvarv: '+esc(group.sprint_fastest_lap.rider+' · '+group.sprint_fastest_lap.time)+'</small>':
+              (lapReason(group?.lap_diagnostics?.sprint)?
+                '<small>Snabbaste sprintvarv: '+esc(lapReason(group.lap_diagnostics.sprint))+'</small>':''))+
             sprintDocumentHtml+'</span>':'')+
           '</div>'+
         (raceRows?'<h3>Raceresultat · '+selectedClass+'</h3><div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
