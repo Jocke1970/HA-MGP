@@ -93,54 +93,32 @@ if set(passed)!=set(EXPECTED):
     raise RuntimeError("Incomplete official validation matrix")
 print("VALENCIA THEORETICAL 7/7 verified",flush=True)
 
-print("=== MISANO 2026 Q2 TARGETED DIAGNOSTIC ===",flush=True)
+
+print("=== MISANO 2026 Q2 OFFICIAL VALIDATION ===", flush=True)
 misano=next((x for x in events if "SAN MARINO" in
              " ".join(str(x.get(k) or "") for k in ("name","sponsored_name","short_name")).upper()
              and not x.get("test")),None)
 if misano is None:
-    print("MISANO Q2 event not found",flush=True)
-else:
-    cat=next(x for x in categories if "motogp" in str(x.get("name","")).lower())
-    sess=api("/results/sessions",{"eventUuid":misano["id"],"categoryUuid":cat["id"]})
-    print("MISANO SESSIONS",[(x.get("type"),x.get("number"),x.get("shortname"),x.get("status"),bool(source.analysis_pdf_from_session(x))) for x in sess if x.get("type") in ("Q","Q2","QUALIFYING")],flush=True)
-    q2=next((x for x in sess if x.get("status","").upper() in
-             ("OFFICIAL","FINISHED","FINAL","COMPLETED")
-             and ((x.get("type")=="Q" and str(x.get("number"))=="2") or x.get("type")=="Q2")),None)
-    if q2:
-        link=source.analysis_pdf_from_session(q2)
-        if link:
-            raw=request(link,"application/pdf")
-            laps=pdf_parser.parse_analysis_pdf(raw,session_id=q2["id"],category=cat["id"])
-            computed=theory.theoretical_session_lap(laps,session_id=q2["id"],category=cat["id"])
-            classification=api("/results/session/"+q2["id"]+"/classification")
-            p1=next((v for v in classification.get("classification",[]) if str(v.get("position"))=="1"),{})
-            print("MISANO Q2 summary",{
-              "pages":len(PdfReader(BytesIO(raw)).pages) if False else "-",
-              "valid":len(laps),"riders":len(set(x["rider"] for x in laps)),
-              "actual":computed.get("fastest_actual_time"),
-              "ideal":computed.get("theoretical_time"),
-              "pole_time":p1.get("time"),"best_lap":p1.get("best_lap"),
-              "p1_keys":list(p1)[:25]
-            },flush=True)
-            if computed.get("fastest_actual_time")!="1:29.982":
-                raise RuntimeError("Misano Q2 PDF parser included cancelled or pit lap")
-            print("MISANO Q2 VERIFIED:",computed["fastest_actual_time"],
-                  computed["theoretical_time"],"valid",len(laps),flush=True)
-            print("MISANO Q2 rider_samples",list(sorted(set(x["rider"] for x in laps)))[:20],flush=True)
-            for item in sorted(laps,key=lambda v: float(v["lap_time"].split(":")[0])*60+float(v["lap_time"].split(":")[1]))[:12]:
-                print("MISANO Q2 FAST ROW",item["rider"],"lap",item["lap"],
-                      item["lap_time"],item["sectors"],flush=True)
-            pdf=PdfReader(BytesIO(raw))
-            for pno,page in enumerate(pdf.pages):
-                for line in (page.extract_text(extraction_mode="layout") or "").splitlines():
-                    if ("1'28.554" in line or "1'29.982" in line or
-                        "CANCELLED" in line.upper() or "CANCEL" in line.upper()):
-                        print("MISANO Q2 PDF LAYOUT",pno,repr(line[:210]),flush=True)
-            for pno,page in enumerate(pdf.pages):
-                fr=pdf_parser._read_fragments(page)
-                for idx,(x,y,val) in enumerate(fr):
-                    if "1'28.554" in val:
-                        print("MISANO Q2 RAW FRAG",pno,idx,fr[max(idx-3,0):idx+12],flush=True)
-
-        else:
-            print("MISANO Q2 no verified Analysis PDF",flush=True)
+    raise RuntimeError("Misano 2026 event not found")
+cat=next(x for x in categories if "motogp" in str(x.get("name","")).lower())
+sess=api("/results/sessions",{"eventUuid":misano["id"],"categoryUuid":cat["id"]})
+q2=next((x for x in sess if x.get("status","").upper() in
+         ("OFFICIAL","FINISHED","FINAL","COMPLETED")
+         and ((x.get("type")=="Q" and str(x.get("number"))=="2") or x.get("type")=="Q2")),None)
+if q2 is None:
+    raise RuntimeError("Official Misano Q2 not found")
+link=source.analysis_pdf_from_session(q2)
+if not link:
+    raise RuntimeError("Misano Q2 has no official Analysis metadata")
+raw=request(link,"application/pdf")
+laps=pdf_parser.parse_analysis_pdf(raw,session_id=q2["id"],category=cat["id"])
+computed=theory.theoretical_session_lap(laps,session_id=q2["id"],category=cat["id"])
+classification=api("/results/session/"+q2["id"]+"/classification")
+p1=next((v for v in classification.get("classification",[]) if str(v.get("position"))=="1"),{})
+official=((p1.get("best_lap") or {}).get("time") or "").replace("01:","1:")
+if official!="1:29.982" or computed.get("fastest_actual_time")!="1:29.982":
+    raise RuntimeError("Misano Q2 cancelled/pit lap incorrectly considered valid")
+if not computed.get("available") or computed["theoretical_ms"]>89982:
+    raise RuntimeError("Misano Q2 ideal missing or inconsistent")
+print(f"MISANO Q2 VERIFIED: valid={len(laps)} riders={len(set(x['rider'] for x in laps))} "
+      f"actual={computed['fastest_actual_time']} ideal={computed['theoretical_time']}",flush=True)
