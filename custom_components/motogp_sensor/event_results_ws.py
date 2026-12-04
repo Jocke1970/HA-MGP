@@ -142,6 +142,56 @@ def _session_fastest_lap(raw: dict[str, Any]) -> dict[str, str] | None:
     return _classification_fastest_lap(raw)
 
 
+def _fastest_lap_diagnostic(raw: dict[str, Any]) -> dict[str, Any]:
+    """Bounded, field-shape-only summary for troubleshooting missing laps.
+
+    No raw responses, rider identities, URLs or lap-time samples are exposed.
+    Numbers describe the one explicitly selected and completed session.
+    """
+    if not isinstance(raw, dict):
+        return {"reason": "invalid_response", "entries": 0}
+    entries = raw.get("classification")
+    if not isinstance(entries, list):
+        return {"reason": "classification_missing", "entries": 0}
+    counts = {
+        "entries": min(len(entries), 100),
+        "best_lap_present": 0,
+        "best_lap_time_present": 0,
+        "best_lap_time_valid": 0,
+        "best_lap_format_rejected": 0,
+        "rider_name_missing": 0,
+    }
+    for entry in entries[:100]:
+        if not isinstance(entry, dict):
+            continue
+        best_lap = entry.get("best_lap")
+        if best_lap is None:
+            continue
+        counts["best_lap_present"] += 1
+        value = best_lap.get("time") if isinstance(best_lap, dict) else None
+        if value is None or value == "":
+            continue
+        counts["best_lap_time_present"] += 1
+        if _valid_lap_milliseconds(value) is not None:
+            counts["best_lap_time_valid"] += 1
+        else:
+            counts["best_lap_format_rejected"] += 1
+        rider = entry.get("rider")
+        if not isinstance(rider, dict) or not str(rider.get("full_name") or "").strip():
+            counts["rider_name_missing"] += 1
+    if counts["best_lap_present"] == 0:
+        reason = "best_lap_absent"
+    elif counts["best_lap_time_present"] == 0:
+        reason = "best_lap_time_absent"
+    elif counts["best_lap_time_valid"] == 0:
+        reason = "best_lap_time_format"
+    elif counts["rider_name_missing"] == counts["best_lap_time_valid"]:
+        reason = "rider_identity_missing"
+    else:
+        reason = "lap_available"
+    return {"reason": reason, **counts}
+
+
 def _session_rows(raw: dict[str, Any]) -> list[dict[str, Any]]:
     classification = raw.get("classification") if isinstance(raw, dict) else None
     if not isinstance(classification, list):
@@ -188,6 +238,8 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
             _LOGGER.debug("Past %s classification unavailable: %s", kind, err)
             continue
         rows = _session_rows(response)
+        if kind in ("race", "sprint"):
+            output.setdefault("lap_diagnostics", {})[kind] = _fastest_lap_diagnostic(response)
         if kind == "q2":
             # A verified P1 from official Q2, not a separately estimated lap.
             first = next((r for r in rows if str(r["position"]) == "1"), None)
