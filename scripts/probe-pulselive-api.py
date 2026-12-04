@@ -93,6 +93,9 @@ def probe_valencia_fastest_shapes(events, categories):
                     try:
                         request=urllib.request.Request(link,headers=HEADERS)
                         with urllib.request.urlopen(request,timeout=18) as response:
+                            print(f"VALENCIA PDF TRANSPORT: HTTP {response.status} "
+                                  f"redirected={response.geturl() != link} "
+                                  f"final_host={urllib.parse.urlsplit(response.geturl()).hostname}",flush=True)
                             body=response.read(1500001)
                         if not body.startswith(b"%PDF") or len(body)>1500000:
                             raise ValueError("Invalid/oversized official PDF")
