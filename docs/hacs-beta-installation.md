@@ -1,9 +1,8 @@
-# HA-MGP 2026.12.0b6 – installation och kontroll
+# HA-MGP 2026.12.0b7 – installation och kontroll
 
-1. Välj **`2026.12.0b6`** i HACS med betaversioner aktiverade. Starta om Home Assistant och hårdladda med `Ctrl+Shift+R`.
-2. Bekräfta **backend `2026.12.0b6`** och **frontend `0.3.0-dev.104`**. Beroendet `pypdf` ska installeras automatiskt; kontrollera HA-loggar vid installationsfel.
-3. Öppna avslutade Valencia GP 2026. För MotoGP: kontrollera tvåkolumnsrutorna för Q2, Sprint och Race. Expandera alla och kontrollera T1–T4, förare, varvnummer och teoretisk tidsvinst.
-4. I Moto2 och Moto3: kontrollera Q2 och Race; ingen Sprint-ruta ska visas.
-5. Kontrollvärden för MotoGP Sprint: faktiskt `1:28.888` (Marco Bezzecchi), teoretiskt `1:28.828`. För Moto3 Race: faktiskt `1:37.219`, teoretiskt `1:36.886`.
-6. Om ett PDF-dokument saknas eller om tiderna inte kan valideras visas `Ej tillgänglig`, aldrig en gissning. Resultatrutan och no-spoiler ska förbli funktionella.
-7. Vid problem: rollback till **`2026.12.0b5`**. `main` förblir oförändrad.
+1. Installera **`2026.12.0b7`** via HACS (betaversioner aktiverade). Starta om HA och hårdladda med `Ctrl+Shift+R`.
+2. Bekräfta **backend `2026.12.0b7`** och **frontend `0.3.0-dev.104`**. B7 ändrar ingen frontend-JavaScript.
+3. Öppna Misano 2026, MotoGP → Pole (Q2): faktisk **`1:29.982`**, teoretisk **`1:29.882`**. Expandera rutan och kontrollera S1–S4.
+4. Kontrollera Qatar Q2/Sprint/Race och Valencia MotoGP/Moto2/Moto3. De får inte förlora tidigare verifierade idealvarv.
+5. Strukna sektorer (`*`) och depåpassage (`P`) räknas aldrig med. Vid otillräckliga data visas `Ej tillgänglig`.
+6. Vid fel: rollback till **`2026.12.0b6`**. `main` är oförändrad.

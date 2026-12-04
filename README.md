@@ -2,9 +2,14 @@
 
 Inofficiell Home Assistant-integration för MotoGP, Moto2 och Moto3. Backend och frontend för kalender, sessioner, livetiming, resultat, rekord, VM-ställning och historik.
 
-**Aktuell releasekandidat på dev: `2026.12.0b6` · Frontend `0.3.0-dev.104`.**
+**Aktuell releasekandidat på dev: `2026.12.0b7` · Frontend `0.3.0-dev.104`.**
 
 > En pushad beta-branch är inte samma sak som en publicerad HACS-release. Kontrollera [GitHub Releases](https://github.com/Jocke1970/HA-MGP/releases) för senast faktiskt installerbara version.
+
+## Nytt i december b7
+- Rättar en datavalideringsbugg i officiella Analysis-PDF:er: strukna sektorer markerade med fristående `*` och depåpassager markerade `P` får aldrig bidra till teoretiska idealvarv.
+- Verifierat mot verkliga Misano 2026 MotoGP Q2: snabbaste faktiska `1:29.982`, teoretiska `1:29.882`, 51 fullständigt giltiga varv från 12 förare.
+- Valencia 2026 7/7 officiella Q2-/Sprint-/Race-regressioner fortsatt gröna. Race-/Sprint-resultat och frontend-layout oförändrade.
 
 ## Nytt i december b6
 - **Teoretiska Q2-, Sprint- och Race-varvtider** från enbart den valda officiella sessions `Analysis.pdf`: T1–T4 och förare/varv per sektor, i en klickbar inline-expander bredvid faktisk snabbaste tid.

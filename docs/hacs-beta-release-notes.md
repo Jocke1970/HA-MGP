@@ -1,18 +1,16 @@
-# HA-MGP 2026.12.0b6 – teoretiska bästa Q2-, Sprint- och Racevarv
+# HA-MGP 2026.12.0b7 – rättade strukna Q2-sektorer och depåvarv
 
-**HACS beta:** `2026.12.0b6` · **Frontend:** `0.3.0-dev.104`
+**HACS beta:** `2026.12.0b7` · **Frontend:** `0.3.0-dev.104` (oförändrad)
 
-- Visar **snabbaste faktiska varv** och **teoretiskt snabbaste varv** sida vid sida i en klickbar inline-ruta. Q2 i Pole-rutan, Sprint i Sprint-rutan och Race under pallen.
-- Expandera en ruta för snabbaste giltiga S1–S4, förare och varvnummer; jämförelsen visar teoretisk tidsvinst. **Teoretisk tid är inte ett officiellt körbart varvrekord.**
-- Officiell `Analysis.pdf` hämtas enbart från den färdiga sessionens verifierade Pulselive-metadata, tillfälligt i minnet och utan omdirigeringar. Strukna (`*`), ofullständiga, motstridiga och matematiskt orimliga varv räknas inte. Korrekt klass- och sessionsidentitet krävs.
-- Faktiskt snabbaste Race hämtas från `records.fastestLap`, snabbaste Sprint från `Classification.pdf` när Pulselive saknar fältet.
-- Mot riktig **Valencia 2026** har Q2/Sprint/Race i MotoGP samt Q2/Race i Moto2 och Moto3 validerats: **7 av 7 sessioner** har komplett idealvarvsresultat och korrekt faktisk snabbaste tid.
-- **Exempel:** MotoGP Sprint `1:28.888` faktiskt / `1:28.828` teoretiskt; Moto3 Race `1:37.219` faktiskt / `1:36.886` teoretiskt.
-- Vid saknad/ogiltig analys visar UI `Ej tillgänglig` i stället för en gissad tid. No-spoiler-kontrollen och allmänna resultatskydd förblir aktiva.
-- Biblioteket `pypdf` installeras av Home Assistant. PDF-innehåll och kompletta varvlistor lagras inte.
+- Fixar att officiella `Analysis.pdf` ibland markerar strukna sektortider med ett separat `*` och depåpassager med `P` i ett annat PDF-textfragment.
+- Sådana varv filtreras nu bort **innan** idealvarvet beräknas; kontrollen mot officiellt snabbaste varvet är kvar.
+- Fixen förklarar varför **Misano 2026 MotoGP Q2** visade faktisk poletid men `Ej tillgänglig` för teoretisk varvtid i b6.
+- Verifierat mot officiella Misano Q2: **Marco Bezzecchi 1:29.982** faktiskt, **1:29.882** teoretiskt (−0.100 s), 51 giltiga varv från 12 förare.
+- **Valencia 2026: 7/7** tidigare teoretiska Q2-/Sprint-/Race-sessioner fortfarande verifierade.
+- Befintliga inline-expanders för S1–S4 och klass-/sessionsisolering är oförändrade. Data förblir tillfällig, utan fullständigt historiskt varvarkiv.
 
-**Viktigt:** Officiella MotoGP-rapporter anger restriktioner för reproduktion, lagring och överföring av tidtagningsresultat. Denna beta är avsedd för begränsad personlig on-demand-analys, inte bulkinsamling eller återpublicering. Kontrollera rättigheter vid annan användning.
+Officiella MotoGP-rapporter kan ha restriktioner för återanvändning. Beta avser begränsad personlig on-demand-analys, inte bulkåterpublicering.
 
-**Efter installation:** Verifiera i HA mot Valencia 2026 för MotoGP/Moto2/Moto3 och kontrollera att S1–S4 expanderas och att Sprint saknas i Moto2/Moto3.
+**Efter installation:** Öppna Misano 2026 MotoGP Q2, kontrollera `1:29.882` och expandera sektorerna. Testa även Qatar och Valencia för regressioner. Om ett dokument är ofullständigt förblir det teoretiska resultatet `Ej tillgänglig`.
 
-**Rollback:** `2026.12.0b5`. `main` lämnas orörd.
+**Rollback:** `2026.12.0b6`. `main` lämnas orörd.
