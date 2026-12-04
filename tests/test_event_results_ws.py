@@ -87,7 +87,7 @@ class FakeApi:
         self.sessions_calls.append((eid, cid))
         return [
             {"id": cid+"-race", "type": "RAC", "status": "OFFICIAL"},
-            {"id": cid+"-sprint", "type": "SPR", "status": "FINISHED"},
+            {"id": cid+"-sprint", "type": "SPR", "status": "FINISHED", "session_files": {"analysis": {"file": "https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf"}}},
             {"id": cid+"-q1", "type": "Q", "number": 1, "status": "OFFICIAL"},
             {"id": cid+"-q2", "type": "Q", "number": 2, "status": "OFFICIAL"},
             {"id": cid+"-future", "type": "RAC", "status": "NOT_STARTED"},
@@ -147,6 +147,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.result["categories"]["MotoGP"]["sprint_fastest_lap"], {"rider": "Fast Rider", "time": "1:29.100"})
         self.assertTrue(all(not x.endswith(("q1", "future")) for x in self.api.classification_calls))
         self.assertEqual(len(self.api.sessions_calls), 3)
+        self.assertEqual(c.result["categories"]["MotoGP"]["analysis_documents"]["sprint"], "https://resources.motogp.com/files/results/2026/VAL/MotoGP/SPR/Analysis.pdf")
         self.assertEqual(len(self.api.classification_calls), 9)
         again = self.call()
         self.assertIsNone(again.error)

@@ -154,6 +154,7 @@
     .mgp-season-detail-grid>span{min-width:0;border:1px solid var(--divider-color,#ddd);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45}
     .mgp-season-detail-grid b{display:block;margin-top:4px;font-size:15px;font-weight:750;overflow-wrap:anywhere}
     .mgp-season-detail-grid small{display:block;margin-top:6px;color:var(--secondary-text-color);font-size:11px;overflow-wrap:anywhere}
+    .mgp-season-analysis-link{display:block;margin-top:5px;font-size:11px;overflow-wrap:anywhere}
     .mgp-season-facts-status{display:flex;align-items:center;gap:7px;margin:12px 0 9px;font-size:13px;font-weight:650;color:var(--primary-text-color)}
     .mgp-season-facts-dot{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d97706}
     .mgp-season-facts-status[data-status="verified"] .mgp-season-facts-dot{background:#16a34a}
@@ -424,6 +425,9 @@
       const tabsHtml='<div class="mgp-season-results-tabs" role="tablist" aria-label="Tävlingsklass">'+
         ['MotoGP','Moto2','Moto3'].map(c=>'<button type="button" data-mgp-season-category="'+c+
           '" role="tab" aria-selected="'+(c===selectedClass)+'">'+c+'</button>').join('')+'</div>';
+      const sprintDocument=group?.analysis_documents?.sprint;
+      const sprintDocumentHtml=typeof sprintDocument==='string'?
+        '<a class="mgp-season-analysis-link" href="'+esc(sprintDocument)+'" target="_blank" rel="noopener noreferrer">Officiell sprintanalys (PDF)</a>':'';
       const fastest=group?.fastest_lap;
       const fastestHtml=fastest?.rider&&fastest?.time?
         '<div class="mgp-season-fastest"><span>⏱️ Snabbaste racevarv</span><strong>'+esc(fastest.rider+' · '+fastest.time)+'</strong></div>':'';
@@ -447,7 +451,7 @@
           (selectedClass==='MotoGP'?'<span>Sprint<b>'+ (sprint.length?esc(sprint[0].rider||'—'):'Ej tillgängligt')+'</b>'+
             (group?.sprint_fastest_lap?.rider&&group?.sprint_fastest_lap?.time?
               '<small>Snabbaste sprintvarv: '+esc(group.sprint_fastest_lap.rider+' · '+group.sprint_fastest_lap.time)+'</small>':'')+
-            '</span>':'')+
+            sprintDocumentHtml+'</span>':'')+
           '</div>'+
         (raceRows?'<h3>Raceresultat · '+selectedClass+'</h3><div class="mgp-season-timing" role="table" aria-label="Raceresultat '+selectedClass+'"><div class="mgp-season-timing-head" role="row"><span role="columnheader">Pos</span><span role="columnheader">Förare / team</span><span role="columnheader">Tid</span><span role="columnheader">Poäng</span></div>'+
           raceRows+'</div>':

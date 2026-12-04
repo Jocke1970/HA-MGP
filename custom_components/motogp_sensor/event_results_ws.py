@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from .api import MotogpApiError
 from .const import DOMAIN
 from .helpers import parse_api_date, parse_classification
+from .historical_timing_source import analysis_pdf_from_session
 
 _LOGGER = logging.getLogger(__name__)
 COMMAND = f"{DOMAIN}/event_results"
@@ -115,12 +116,15 @@ async def _fetch_class(api: Any, event_id: str, category_id: str) -> dict[str, A
     selected = _pick_sessions(sessions)
     output: dict[str, Any] = {
         "status": "available" if selected else "unavailable",
-        "race": [], "sprint": [], "pole": None,
+        "race": [], "sprint": [], "pole": None, "analysis_documents": {},
     }
     for kind in ("race", "sprint", "q2"):
         session = selected.get(kind)
         if not session:
             continue
+        document = analysis_pdf_from_session(session)
+        if document:
+            output["analysis_documents"][kind] = document
         try:
             response = await api.async_get_classification(str(session["id"]))
         except MotogpApiError as err:
