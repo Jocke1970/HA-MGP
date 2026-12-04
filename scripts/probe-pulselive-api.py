@@ -43,6 +43,62 @@ if not season:
 sid=season["id"]
 categories=probe("results categories", "/results/categories", {"seasonUuid":sid})
 events=probe("results events", "/results/events", {"seasonUuid":sid})
+# Targeted bounded verification of the known 2026 Valencia missing-fastest-lap issue.
+# Read-only requests; no rider identity, raw classification, or timing data persisted.
+def probe_valencia_fastest_shapes(events, categories):
+    if not isinstance(events, list) or not isinstance(categories, list):
+        print("VALENCIA LAP DIAG: event/category lists unavailable", flush=True)
+        return
+    valencia = next((
+        row for row in events if isinstance(row, dict) and row.get("id")
+        and "valencia" in " ".join(
+            str(row.get(k) or "") for k in ("sponsored_name", "name", "short_name")
+        ).lower() and not row.get("test")
+    ), None)
+    if not valencia:
+        print("VALENCIA LAP DIAG: 2026 event not found", flush=True)
+        return
+    print("=== VALENCIA 2026 FASTEST LAP RAW API SHAPE ===",flush=True)
+    for cls in ("MotoGP", "Moto2", "Moto3"):
+        category=next((c for c in categories if isinstance(c,dict)
+                       and cls.lower() in str(c.get("name") or "").lower()),None)
+        if not category:
+            print(f"VALENCIA {cls}: category unavailable",flush=True)
+            continue
+        ev_sessions=probe(f"Valencia {cls} sessions","/results/sessions",
+                          {"eventUuid":valencia["id"],"categoryUuid":category["id"]})
+        if not isinstance(ev_sessions,list):
+            continue
+        for kind,codes in (("race",("RAC","RACE")),("sprint",("SPR","SPRINT"))):
+            match=next((session for session in ev_sessions
+                if isinstance(session,dict) and session.get("id")
+                and str(session.get("type") or session.get("shortname") or "").upper() in codes
+                and str(session.get("status") or "").upper() in ("OFFICIAL","FINISHED","FINAL","COMPLETED")),None)
+            if not match:
+                print(f"VALENCIA {cls} {kind}: session not found",flush=True)
+                continue
+            data=probe(f"Valencia {cls} {kind} classification",
+                       f"/results/session/{match['id']}/classification")
+            if not isinstance(data,dict):
+                continue
+            rows=data.get("classification")
+            if not isinstance(rows,list):
+                print(f"VALENCIA {cls} {kind}: classification missing",flush=True)
+                continue
+            raw_laps=[x.get("best_lap") for x in rows if isinstance(x,dict)]
+            best_with_value=[x for x in raw_laps if isinstance(x,dict) and x.get("time")]
+            best_str=[x for x in raw_laps if isinstance(x,str) and x]
+            row_keys=list(rows[0]) if rows and isinstance(rows[0],dict) else []
+            print(f"VALENCIA LAP DIAG: class={cls} session={kind} rows={len(rows)} "
+                  f"best_lap_present={sum(x is not None for x in raw_laps)} "
+                  f"best_lap_object_time={len(best_with_value)} best_lap_string={len(best_str)} "
+                  f"top_level_fastest={type(data.get('fastest_lap')).__name__} "
+                  f"records_type={type(data.get('records')).__name__} "
+                  f"row_keys={row_keys[:32]} "
+                  f"best_lap_shape={list(best_with_value[0])[:16] if best_with_value else type(next((x for x in raw_laps if x is not None),None)).__name__} "
+                  f"sample_format={repr(best_with_value[0].get('time')) if best_with_value else '-'}",flush=True)
+probe_valencia_fastest_shapes(events, categories)
+
 probe("broadcast categories", "/categories", {"seasonYear":2026})
 broadcast=probe("broadcast events", "/events", {"seasonYear":2026})
 live_payload=probe("live timing lite", "/timing-gateway/livetiming-lite")
