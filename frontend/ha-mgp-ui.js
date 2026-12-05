@@ -548,7 +548,7 @@
     const numericPoints=v=>valid(v)&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
     const formatted=n=>String(Math.round(n*100)/100).replace('.',',');
     function seasonState(card){
-      const season=card._hass?.states?.['sensor.motogp_current_season'];
+      const season=card._hass?.states?.[card._ids?.season||'sensor.motogp_current_season'];
       const race=card._hass?.states?.[card._ids?.race];
       const calendar=race?.attributes?.season_calendar;
       const year=Number(season?.attributes?.year??season?.state);
@@ -601,7 +601,7 @@
     function standingsHtml(card) {
       if(card._spoiler())return '';
       const tab=['Moto3','Moto2','MotoGP'].includes(card._standingTab)?card._standingTab:'MotoGP';
-      const state=card._hass?.states?.['sensor.motogp_rider_standings'];
+      const state=card._hass?.states?.[card._ids?.standings||'sensor.motogp_rider_standings'];
       const season=seasonState(card);
       const mode=['official','live','title'].includes(card._standingMode)?card._standingMode:'official';
       const buttons=['Moto3','Moto2','MotoGP'].map(c=>'<button type="button" class="np-tab"'+
