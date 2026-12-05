@@ -275,6 +275,8 @@ def parse_classification(classification: list[dict[str, Any]]) -> list[dict[str,
             {
                 "position": entry.get("position"),
                 "rider": rider.get("full_name") or "",
+                "nation": _dict_get(rider.get("country")).get("iso")
+                    or rider.get("country_iso") or "",
                 "team": team.get("name") or "",
                 "constructor": _dict_get(entry.get("constructor")).get("name") or "",
                 "time": entry.get("time") or "",
