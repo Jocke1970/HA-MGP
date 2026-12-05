@@ -1100,6 +1100,12 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Keep every championship classification bound to the exact category
         # returned by the official seasons/categories API. Never relabel MotoGP
         # standings as Moto2 or Moto3 if another endpoint fails.
+        # Never reuse a classification across Results seasons.
+        previous_standings = (
+            self.static.get("rider_standings_by_category", {})
+            if self.static.get("standings_season_uuid") == season_uuid
+            else {}
+        )
         by_category: dict[str, list[dict[str, Any]]] = {}
         for standing_category in categories:
             if not isinstance(standing_category, dict):
@@ -1110,13 +1116,16 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
             try:
                 payload = await self.api.async_get_standings(season_uuid, cat_id)
-                classification = payload.get("classification", [])
+                classification = payload.get("classification")
                 if not isinstance(classification, list):
                     raise ValueError("Unexpected standings classification type")
-                by_category[name] = parse_standings(classification)
+                rows = parse_standings(classification)
+                if not rows and previous_standings.get(name):
+                    raise ValueError("Empty standings would discard verified classification")
+                by_category[name] = rows
             except (MotogpApiError, ValueError, TypeError) as err:
                 _LOGGER.debug("%s rider standings failed: %s", name, err)
-                by_category[name] = []
+                by_category[name] = previous_standings.get(name, [])
         # Broadcast team colors are metadata, not race results. The Broadcast
         # API uses DIFFERENT category UUIDs from Results: resolve by season year
         # and category name before joining, never pass a results category ID.
@@ -1147,6 +1156,7 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         by_category[name], teams
                     )
         self.static["rider_standings_by_category"] = by_category
+        self.static["standings_season_uuid"] = season_uuid
         # Backward compatible sensor semantics: MotoGP's own leaderboard
         # and constructor standings remain the legacy entity values.
         rider_standings = by_category.get("MotoGP", [])
