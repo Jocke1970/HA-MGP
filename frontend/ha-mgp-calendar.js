@@ -265,7 +265,7 @@
     const states=card._hass?.states||{};
     const race=states[card._ids?.race];
     const liveCalendar=race?.attributes?.season_calendar;
-    const backendYear=Number(states['sensor.motogp_current_season']?.state);
+    const backendYear=Number(states[card._ids?.season||'sensor.motogp_current_season']?.state);
     const selectedYear=selectedSeason(card,now,backendYear);
     const years=yearsFor(now,backendYear);
     // The published 2027 schedule remains available even if Pulselive
@@ -548,10 +548,10 @@
       yearButtons(years,selectedYear)+
       '<small>'+entries.length+' GP</small></div></header>'+
       (()=>{
-        const available=states['sensor.motogp_rider_standings']?.attributes?.standings_by_category;
+        const available=states[card._ids?.standings||'sensor.motogp_rider_standings']?.attributes?.standings_by_category;
         const standings=selectedYear===backendYear&&Array.isArray(available?.MotoGP)?available.MotoGP:
-          selectedYear===backendYear&&Array.isArray(states['sensor.motogp_rider_standings']?.attributes?.standings)?
-          states['sensor.motogp_rider_standings'].attributes.standings:[];
+          selectedYear===backendYear&&Array.isArray(states[card._ids?.standings||'sensor.motogp_rider_standings']?.attributes?.standings)?
+          states[card._ids?.standings||'sensor.motogp_rider_standings'].attributes.standings:[];
         const safe=typeof card._spoiler==='function'&&!card._spoiler();
         if(!safe)return '';
         if(!standings.length)return '<p class="mgp-season-detail-note mgp-season-standings-unavailable">🏆 VM-ställning '+selectedYear+
@@ -584,7 +584,7 @@
       // Preserve the genuine event header with its existing schedule,
       // championship tabs, circuit panel, records and interaction handlers.
       const originalHeader=view.querySelector?.('section.panel.header');
-      const backendYear=Number(this._hass?.states?.['sensor.motogp_current_season']?.state);
+      const backendYear=Number(this._hass?.states?.[this._ids?.season||'sensor.motogp_current_season']?.state);
       const selectedYear=selectedSeason(this,new Date(),backendYear);
       const useStandardHeader=Boolean(
         originalHeader?.outerHTML?.includes('data-mgp-hero-grid')&&selectedYear===backendYear
