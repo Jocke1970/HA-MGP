@@ -3125,7 +3125,52 @@ customElements.whenDefined(OVERVIEW).then(install);
     const today=dateKey(now);
     return events.some(e=>today>=dateKey(e.start)&&today<=dateKey(e.end));
   };
+  function offWeekHero(card,now,logo){
+    const states=card._hass?.states||{};
+    const season=states[card._ids?.season||'sensor.motogp_current_season'];
+    const year=Number(season?.attributes?.year??season?.state);
+    const race=states[card._ids?.race];
+    const raw=race?.attributes?.season_calendar;
+    const entries=Array.isArray(raw)?raw.filter(e=>!e.test&&parseDate(e.date_end)):[];
+    const today=dateKey(now);
+    const complete=Number.isInteger(year)&&entries.length>=10&&
+      realEventsForYear(entries,year)&&entries.every(e=>dateKey(parseDate(e.date_end))<today);
+    const test=PRESEASON_2027.find(e=>e.date_start<=today&&e.date_end>=today);
+    const safe=typeof card._spoiler==='function'&&!card._spoiler();
+    const standings=states[card._ids?.standings||'sensor.motogp_rider_standings']?.attributes||{};
+    const seasonId=season?.attributes?.season_id;
+    const matching=Boolean(seasonId&&standings.standings_season_id===seasonId);
+    const rows=matching&&safe&&complete&&!test&&Array.isArray(standings.standings_by_category?.MotoGP)?
+      standings.standings_by_category.MotoGP.filter(r=>[1,2,3].includes(Number(r.position))).sort((a,b)=>Number(a.position)-Number(b.position)):[];
+    const podium=rows.length===3&&rows.every((r,i)=>Number(r.position)===i+1&&r.rider&&r.points!=null);
+    const mode=test?'testweek':complete&&safe?'championship':'offweek';
+    const title=test?esc(test.short_name):mode==='championship'?'Championship Edition · '+year:'Race mode: standby';
+    const artwork='<svg viewBox="0 0 480 160" aria-hidden="true" class="mgp-off-art"><path d="M0 130L480 55M0 155L480 80M150 160L480 108" stroke="#ef4444" stroke-width="3" opacity=".55"/><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="280" cy="111" r="31"/><circle cx="414" cy="111" r="31"/><path d="M280 111l38-48 54 11 42 37-54-4-42-44-31 13m68-12 25-32 31 8m-31-8-30-10-37 25-38 7m47-49 37 10"/><circle cx="356" cy="18" r="11"/></g></svg>';
+    const top=podium?'<div class="mgp-off-podium">'+[1,0,2].map(i=>{
+      const r=rows[i];return '<div><b>'+medalFor(Number(r.position))+' '+riderFlag(r.nation)+esc(r.rider)+'</b><small>'+esc(r.points)+' p</small></div>';
+    }).join('')+'</div>':'';
+    return '<section class="mgp-off-hero" data-mgp-mode="'+mode+'">'+artwork+
+      '<div class="mgp-off-brand">'+(logo||'<b>MGP</b>')+'</div><h2>'+title+'</h2>'+
+      '<p>'+(test?'Testsession · inga VM-poäng':mode==='championship'?'Avslutad säsong · MotoGP':'Mellan tävlingshelgerna')+'</p>'+top+
+      '<nav class="mgp-off-nav">'+(safe?'<button data-mgp-off-nav="standings">🏆 VM-ställning</button>':'')+
+      '<button data-mgp-off-nav="calendar">🗓️ Kalender</button>'+
+      '<button data-mgp-off-nav="past">🏁 Historik</button>'+
+      '<button data-mgp-off-nav="tests">🧪 Tester</button></nav></section>';
+  }
   const STYLES=`
+    .mgp-off-hero{position:relative;isolation:isolate;overflow:hidden;padding:22px;border-radius:15px;color:#fff;background:linear-gradient(120deg,#101318,#252b36 65%,#731e22);margin-bottom:10px}
+    .mgp-off-art{position:absolute;inset:auto 0 0 auto;width:min(70%,480px);z-index:-1;opacity:.24}
+    .mgp-off-brand{display:flex;align-items:center;font-size:23px;font-weight:900;letter-spacing:.1em}
+    .mgp-off-brand img{width:42px;height:42px;object-fit:contain}
+    .mgp-off-hero h2{margin:10px 0 4px;font-size:clamp(20px,4vw,32px);line-height:1.15}
+    .mgp-off-hero p{margin:0 0 16px;font-size:12px;color:#e5e7eb}
+    .mgp-off-nav{display:flex;flex-wrap:wrap;gap:7px}
+    .mgp-off-nav button{background:#ffffff18;color:#fff;border:1px solid #ffffff45;border-radius:9px;padding:8px 11px;font:inherit;font-size:12px;cursor:pointer}
+    .mgp-off-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;align-items:end}
+    .mgp-off-podium>div{background:#0005;border:1px solid #ffffff40;border-radius:8px;padding:9px;overflow-wrap:anywhere;font-size:12px}
+    .mgp-off-podium>div:nth-child(2){border-color:#e7bc55;padding-block:17px}
+    .mgp-off-podium small{display:block;margin-top:5px}
+
     .mgp-season{container-type:inline-size;min-width:0;border:1px solid var(--divider-color,#ddd);border-radius:15px;overflow:hidden;background:var(--ha-card-background,var(--card-background-color,#fff))}
     .mgp-season-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 16px;border-bottom:1px solid var(--divider-color,#ddd)}
     .mgp-season-head strong{font-size:20px;font-weight:900}
@@ -3621,13 +3666,14 @@ customElements.whenDefined(OVERVIEW).then(install);
       const useStandardHeader=Boolean(
         originalHeader?.outerHTML?.includes('data-mgp-hero-grid')&&selectedYear===backendYear
       );
-      const headerHtml=useStandardHeader?originalHeader.outerHTML:'';
+      const logo=originalHeader?.outerHTML?.match(/<img class="mgp-brand-logo"[^>]*>/)?.[0]||'';
+      const headerHtml=offWeekHero(this,new Date(),logo);
       const standingsHtml=useStandardHeader&&this._standingOpen===true?
         (view.querySelector?.('.np-card[aria-label="VM-ställning"]')?.outerHTML||''):'';
       // The real GP's existing modal owns the UI while its schedule, circuit
       // facts or championship panel is open. Do not replace it with calendar HTML.
       if(this._scheduleOpen===true||this._circuitOpen===true||this._standingOpen===true)return result;
-      const value=calendar(this,new Date(),useStandardHeader);
+      const value=calendar(this,new Date(),false);
       if(!value)return result;
       if(!this.shadowRoot.querySelector?.('[data-mgp-calendar-style]')){
         const style=document.createElement('style');
@@ -3662,10 +3708,18 @@ customElements.whenDefined(OVERVIEW).then(install);
     const previousClick=Card.prototype._click;
     Card.prototype._click=function(e){
       const target=e?.target;
+      const nav=target?.closest?.('[data-mgp-off-nav]');
+      if(nav){
+        const key=nav.getAttribute('data-mgp-off-nav');
+        const selectors={standings:'.mgp-season-standings, .mgp-season-standings-unavailable',calendar:'.mgp-season',past:'.mgp-season-past',tests:'.mgp-season-tests'};
+        const node=selectors[key]?this.shadowRoot?.querySelector?.(selectors[key]):null;
+        if(node){if(node.tagName==='DETAILS')node.open=true;node.scrollIntoView?.({behavior:'smooth',block:'start'});}
+        return;
+      }
       const year=target?.closest?.('[data-mgp-season-year]');
       if(year){
         const value=Number(year.getAttribute('data-mgp-season-year'));
-        const backendYear=Number(this._hass?.states?.['sensor.motogp_current_season']?.state);
+        const backendYear=Number(this._hass?.states?.[this._ids?.season||'sensor.motogp_current_season']?.state);
         if(yearsFor(new Date(),backendYear).includes(value)){
           this._mgpCalendarYear=value;
           this._mgpSelectedEventId=null;
@@ -3687,8 +3741,8 @@ customElements.whenDefined(OVERVIEW).then(install);
       const event=target?.closest?.('[data-mgp-season-event]');
       if(event){
         const id=String(event.getAttribute('data-mgp-season-event')||'');
-        const backendYear=Number(this._hass?.states?.['sensor.motogp_current_season']?.state);
-        const selectedYear=Number(this._mgpCalendarYear||2026);
+        const backendYear=Number(this._hass?.states?.[this._ids?.season||'sensor.motogp_current_season']?.state);
+        const selectedYear=selectedSeason(this,new Date(),backendYear);
         const liveEntries=this._hass?.states?.[this._ids?.race]?.attributes?.season_calendar;
         const entries=id.startsWith('published-test-2027-')&&
           (selectedYear===2026||selectedYear===2027)?
