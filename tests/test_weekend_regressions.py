@@ -164,13 +164,15 @@ def check_live_poll_freshness_contract() -> None:
 def check_category_scoped_standings() -> None:
     coordinator = (INTEGRATION / "coordinator.py").read_text(encoding="utf-8")
     sensor = (INTEGRATION / "sensor.py").read_text(encoding="utf-8")
-    assert 'by_category[name] = parse_standings(classification)' in coordinator
+    assert 'rows = parse_standings(classification)' in coordinator
+    assert 'by_category[name] = rows' in coordinator
     assert 'self.static["rider_standings_by_category"] = by_category' in coordinator
     assert 'by_category.get("MotoGP", [])' in coordinator
     assert 'async_get_standings(season_uuid, cat_id)' in coordinator
     assert '"rider_standings_by_category", {}' in sensor
     # Never send MotoGP's points as Moto2/Moto3 merely because one API failed.
-    assert 'by_category[name] = []' in coordinator
+    assert 'by_category[name] = previous_standings.get(name, [])' in coordinator
+    assert 'self.static.get("standings_season_uuid") == season_uuid' in coordinator
 
 
 def check_websocket_dependencies() -> None:
