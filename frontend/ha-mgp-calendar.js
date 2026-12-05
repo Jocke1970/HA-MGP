@@ -231,6 +231,9 @@
     .mgp-season-track-details>summary{cursor:pointer;font-size:13px;font-weight:800}
     .mgp-season-header-close{flex:0 0 auto;border:1px solid var(--divider-color,#ddd);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:inherit;width:34px;height:34px}
     .mgp-season-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .mgp-season-detail-grid.mgp-race-lap-grid{align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .mgp-season-detail-grid.mgp-race-lap-grid:not([data-class="MotoGP"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media(max-width:660px){.mgp-season-detail-grid.mgp-race-lap-grid,.mgp-season-detail-grid.mgp-race-lap-grid:not([data-class="MotoGP"]){grid-template-columns:1fr}}
     .mgp-season-detail-grid>span{min-width:0;border:1px solid var(--divider-color,#ddd);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45}
     .mgp-season-detail-grid b{display:block;margin-top:4px;font-size:15px;font-weight:750;overflow-wrap:anywhere}
     .mgp-season-detail-grid small{display:block;margin-top:6px;color:var(--secondary-text-color);font-size:11px;overflow-wrap:anywhere}
@@ -570,7 +573,7 @@
         (pending?'<p class="mgp-season-detail-note">Hämtar Pulselive-resultat …</p>':
         error?'<p class="mgp-season-detail-note">Resultat kunde inte hämtas från Pulselive.</p>':
         !source?'<p class="mgp-season-detail-note">Välj ett avslutat GP för att hämta resultaten.</p>':
-        '<div class="mgp-season-detail-grid"><span>Pole (Q2) <i class="mgp-season-pole-dot" data-status="'+
+        '<div class="mgp-season-detail-grid mgp-race-lap-grid" data-class="'+selectedClass+'"><span>Race'+fastestHtml+'</span><span>Pole (Q2) <i class="mgp-season-pole-dot" data-status="'+
           (pole?.rider&&pole?.time&&pole?.session==='Q2'?'verified':pole?.rider||pole?.time?'partial':'missing')+
           '" aria-label="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
           '" title="'+(pole?.rider&&pole?.time&&pole?.session==='Q2'?'Verifierat kval':pole?.rider||pole?.time?'Delvis verifierat kval':'Kvaldata saknas')+
@@ -593,7 +596,7 @@
         '<span class="mgp-season-dialog-dates">'+dates(selected)+
         (selected.country?' · '+country(selected):'')+'</span></div>'+
         '<button type="button" data-mgp-season-close aria-label="Stäng GP-detaljer" class="mgp-season-header-close">✕</button></div>'+
-        (hasPublishedResults?tabsHtml+(podiumHtml||'<p class="mgp-season-podium-empty">Verifierad topp tre saknas i hämtningen.</p>')+fastestHtml:'')+
+        (hasPublishedResults?tabsHtml+(podiumHtml||'<p class="mgp-season-podium-empty">Verifierad topp tre saknas i hämtningen.</p>'):'')+
         '</div>'+
         '<div class="mgp-season-dialog-body">'+
         (hasPublishedResults?resultsHtml:'')+
