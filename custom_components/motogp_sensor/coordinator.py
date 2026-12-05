@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -89,6 +90,8 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=LIVE_POLLING_IDLE,
         )
         self.api = api
+        self._standings_store = Store(hass, 1, f"{DOMAIN}.standings")
+        self._standings_cache: dict[str, Any] | None = None
         self.api_diagnostics = PulseliveDiagnostics()
         self.timing_capture = TimingCapture(hass.config.path('motogp_data'))
         self._api_event_archive = PulseliveEventArchive(hass.config.path("motogp_data"))
@@ -857,10 +860,9 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # any race has taken place. Keep the actual calendar year's complete
         # classification visible instead of prematurely switching the whole
         # integration to the coming season.
-        # Winter 2026/27: retain the finished 2026 Results season through
-        # January so the calendar and final standings remain explorable.
-        # The independent timing feed can still expose 2027 TEST sessions.
-        results_year = 2026 if now.year == 2027 and now.month == 1 else now.year
+        # Retain the previous Results season through January every year.
+        # Independent timing can still expose new-season TEST sessions.
+        results_year = now.year - 1 if now.month == 1 else now.year
         year_season = next(
             (item for item in seasons
              if isinstance(item, dict) and type(item.get("year")) is int
@@ -1101,12 +1103,24 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # returned by the official seasons/categories API. Never relabel MotoGP
         # standings as Moto2 or Moto3 if another endpoint fails.
         # Never reuse a classification across Results seasons.
-        previous_standings = (
-            self.static.get("rider_standings_by_category", {})
-            if self.static.get("standings_season_uuid") == season_uuid
-            else {}
-        )
-        by_category: dict[str, list[dict[str, Any]]] = {}
+        if self._standings_cache is None:
+            try:
+                loaded = await self._standings_store.async_load()
+            except Exception as err:
+                _LOGGER.warning("Cannot load saved standings: %s", err)
+                loaded = None
+            self._standings_cache = loaded if isinstance(loaded, dict) else {}
+        saved = self._standings_cache.get(str(season_uuid), {})
+        saved = saved if isinstance(saved, dict) else {}
+        previous_standings = {
+            name: rows for name, rows in saved.items()
+            if name in ("MotoGP", "Moto2", "Moto3") and isinstance(rows, list)
+            and all(isinstance(row, dict) for row in rows)
+        }
+        if self.static.get("standings_season_uuid") == season_uuid:
+            previous_standings.update(self.static.get("rider_standings_by_category", {}))
+        by_category: dict[str, list[dict[str, Any]]] = copy.deepcopy(previous_standings)
+        fresh_categories: set[str] = set()
         for standing_category in categories:
             if not isinstance(standing_category, dict):
                 continue
@@ -1123,6 +1137,8 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if not rows and previous_standings.get(name):
                     raise ValueError("Empty standings would discard verified classification")
                 by_category[name] = rows
+                if rows:
+                    fresh_categories.add(name)
             except (MotogpApiError, ValueError, TypeError) as err:
                 _LOGGER.debug("%s rider standings failed: %s", name, err)
                 by_category[name] = previous_standings.get(name, [])
@@ -1157,6 +1173,16 @@ class MotogpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
         self.static["rider_standings_by_category"] = by_category
         self.static["standings_season_uuid"] = season_uuid
+        self.static["standings_source_by_category"] = {
+            name: "api" if name in fresh_categories else "saved" if rows else "unavailable"
+            for name, rows in by_category.items()
+        }
+        if any(by_category.values()) and saved != by_category:
+            self._standings_cache[str(season_uuid)] = copy.deepcopy(by_category)
+            try:
+                await self._standings_store.async_save(self._standings_cache)
+            except Exception as err:
+                _LOGGER.warning("Cannot persist standings: %s", err)
         # Backward compatible sensor semantics: MotoGP's own leaderboard
         # and constructor standings remain the legacy entity values.
         rider_standings = by_category.get("MotoGP", [])
