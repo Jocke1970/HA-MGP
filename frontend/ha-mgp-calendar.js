@@ -74,6 +74,23 @@
     kazakhstan:'🇰🇿',india:'🇮🇳',finland:'🇫🇮',turkey:'🇹🇷',
   };
   const flagFor=c=>flagCountry[String(c||'').trim().toLowerCase()]||'🏁';
+  const countryFlag=value=>{
+    const raw=String(value||'').trim().toUpperCase();
+    const codes={ITA:'IT',SPA:'ES',ESP:'ES',AUS:'AU',FRA:'FR',GBR:'GB',JPN:'JP',
+      NED:'NL',BEL:'BE',CZE:'CZ',COL:'CO',INA:'ID',IDN:'ID',ARG:'AR',BRA:'BR',
+      USA:'US',TUR:'TR',THA:'TH',GER:'DE',POR:'PT',RSA:'ZA',ZAF:'ZA',SUI:'CH',
+      AUT:'AT',FIN:'FI',DEN:'DK',SWE:'SE',IRL:'IE',UKR:'UA',POL:'PL',CAN:'CA',
+      NZL:'NZ',MAL:'MY',MAS:'MY',IND:'IN',CHN:'CN',KOR:'KR',PHI:'PH',PHL:'PH',
+      MEX:'MX',HUN:'HU',SVK:'SK',CRO:'HR',HRV:'HR',ROU:'RO',ROM:'RO',
+      VEN:'VE',ECU:'EC',CHI:'CL',CHL:'CL',PER:'PE',URU:'UY'};
+    const iso=/^[A-Z]{2}$/.test(raw)?raw:codes[raw];
+    return iso?String.fromCodePoint(...Array.from(iso,c=>127397+c.charCodeAt(0))):'';
+  };
+  const riderFlag=value=>{
+    const flag=countryFlag(value);
+    return flag?'<span class="mgp-rider-flag" role="img" aria-label="Nation: '+esc(String(value).toUpperCase())+'">'+flag+'</span>':'';
+  };
+  const medalFor=rank=>['🥇','🥈','🥉'][rank-1]||'';
   const dateRange=(start,end,locale)=>{
     const opts={day:'numeric',month:'short'};
     const lang=['en','sv','es','it','fr'].includes(locale)?locale:'en';
@@ -421,7 +438,7 @@
         .filter(r=>Number.isInteger(r.rank)&&r.rank>=1).sort((a,b)=>a.rank-b.rank);
       const raceRows=raceRanking.slice(0,40).map(r=>
         '<div class="mgp-season-timing-row" role="row" data-rank="'+r.rank+'">'+
-        '<span class="mgp-season-timing-position" role="cell">'+esc(r.rank)+'</span>'+
+        '<span class="mgp-season-timing-position" role="cell">'+(medalFor(r.rank)?'<span aria-label="Pallplats '+r.rank+'">'+medalFor(r.rank)+'</span> ':'')+esc(r.rank)+'</span>'+
         '<span class="mgp-season-timing-person" role="cell"><strong>'+esc(r.rider||'—')+
         '</strong><small>'+esc(r.team||'')+'</small></span>'+
         '<span class="mgp-season-timing-time" role="cell">'+esc(r.time||r.gap||r.status||'—')+'</span>'+
@@ -435,7 +452,7 @@
           return '<div class="mgp-podium-card" data-mgp-podium-rank="'+place+
             '" data-mgp-podium-rider="'+esc(r.rider)+'">'+
             '<span class="mgp-podium-rank">'+(place===1?'🥇':place===2?'🥈':'🥉')+' '+place+'</span>'+
-            '<strong class="mgp-podium-name">'+esc(r.rider)+'</strong>'+
+            '<strong class="mgp-podium-name">'+riderFlag(r.nation)+esc(r.rider)+'</strong>'+
             '<small class="mgp-podium-team">'+esc(r.team||'')+'</small>'+
             '<span class="mgp-podium-points">'+esc(r.points??'—')+' p</span></div>';
         }).join('')+'</div>':'';
