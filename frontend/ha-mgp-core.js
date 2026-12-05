@@ -12,7 +12,8 @@
     race: 'sensor.motogp_next_race', session: 'sensor.motogp_current_session',
     status: 'sensor.motogp_session_status', riders: 'sensor.motogp_rider_positions',
     laps: 'sensor.motogp_race_lap_count', remaining: 'sensor.motogp_session_time_remaining',
-    weather: 'sensor.motogp_track_weather', spoiler: 'switch.motogp_no_spoiler'
+    weather: 'sensor.motogp_track_weather', spoiler: 'switch.motogp_no_spoiler',
+    standings: 'sensor.motogp_rider_standings', season: 'sensor.motogp_current_season'
   });
   const WD = ['SÖNDAG','MÅNDAG','TISDAG','ONSDAG','TORSDAG','FREDAG','LÖRDAG'];
   const MONTH = ['JAN','FEB','MAR','APR','MAJ','JUN','JUL','AUG','SEP','OKT','NOV','DEC'];
