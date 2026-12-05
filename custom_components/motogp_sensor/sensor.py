@@ -682,6 +682,8 @@ def _static_attributes(key: str, coordinator: MotogpCoordinator) -> dict[str, An
             "rider_standings_by_category", {}
         )
         attrs["count"] = len(static.get("rider_standings", []))
+        attrs["source_by_category"] = static.get("standings_source_by_category", {})
+        attrs["standings_season_id"] = static.get("standings_season_uuid")
     elif key == SENSOR_CONSTRUCTOR_STANDINGS:
         attrs["standings"] = static.get("constructor_standings", [])
         attrs["count"] = len(static.get("constructor_standings", []))
