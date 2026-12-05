@@ -250,5 +250,36 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  c._hass.language='de-DE';c._render();assert.match(c.root.innerHTML,/Season calendar/,'English fallback');
  c._hass.states['binary_sensor.motogp_race_weekend_active'].state='unknown';today=Date.parse('2026-11-14T12:00:00+01:00');
  c._render();assert.match(c.root.innerHTML,/LIVE OVERVIEW/,'race dates protect layout without active sensor');
+
+ // Exercise the new off-week hero using explicit season and class identities.
+ const h=new Overview(),hs=h._hass.states;
+ hs['sensor.motogp_current_season']={state:'2026',attributes:{season_id:'season-26',year:2026}};
+ hs['sensor.motogp_next_race'].attributes.season_calendar=Array.from({length:12},(_,i)=>({
+   id:'race-'+i,short_name:'Round '+i,date_start:'2026-10-'+String(i+1).padStart(2,'0'),date_end:'2026-10-'+String(i+1).padStart(2,'0')
+ }));
+ hs['sensor.motogp_rider_standings']={attributes:{standings_season_id:'season-26',standings_by_category:{MotoGP:[
+   {position:3,rider:'Third Hero',nation:'ITA',points:100},
+   {position:1,rider:'Champion Hero',nation:'ESP',points:200},
+   {position:2,rider:'Second Hero',nation:'FRA',points:150}
+ ]}}};
+ today=Date.parse('2026-12-05T12:00:00+01:00');
+ h._render();
+ let hero=()=>h.root.innerHTML.match(/<section class="mgp-off-hero"[\s\S]*?<\/section>/)?.[0]||'';
+ assert.match(hero(),/data-mgp-mode="championship"/);
+ assert.match(hero(),/Second Hero[\s\S]*Champion Hero[\s\S]*Third Hero/);
+ assert.match(hero(),/🇪🇸Champion Hero/);
+ assert.match(hero(),/200 p/);
+ hs['sensor.motogp_rider_standings'].attributes.standings_season_id='wrong-season';
+ h._render();assert.doesNotMatch(hero(),/Champion Hero/,'no cross-season podium');
+ hs['sensor.motogp_rider_standings'].attributes.standings_season_id='season-26';
+ today=Date.parse('2026-12-01T12:00:00+01:00');
+ h._render();assert.match(hero(),/data-mgp-mode="testweek"/);
+ assert.match(hero(),/inga VM-poäng/);assert.doesNotMatch(hero(),/Champion Hero/);
+ today=Date.parse('2026-12-05T12:00:00+01:00');
+ h._spoiler=()=>true;h._render();
+ assert.match(hero(),/data-mgp-mode="offweek"/);
+ assert.doesNotMatch(h.root.innerHTML,/Champion Hero|Second Hero|Third Hero/);
+ assert.doesNotMatch(hero(),/data-mgp-off-nav="standings"/);
+ console.log('PASS: Championship Edition, season isolation, Testweek and hero spoiler protection');
  console.log('PASS: off-weekend calendar, next event, countdown, locales, safe content and race-week guard');
 })().catch(e=>{console.error(e);process.exitCode=1});
