@@ -118,8 +118,10 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
 
  assert.match(src,/min-height:152px/,'podium winner has raised step');
  assert.match(c.root.innerHTML,/Snabbaste racevarv/,'explicit fastest race lap displayed');
- assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('data-mgp-lap-session="race"'),'race comparison follows podium in header');
- assert.ok(c.root.innerHTML.indexOf('data-mgp-lap-session="race"')<c.root.innerHTML.indexOf('mgp-season-detail-grid'),'race comparison precedes Pole and Sprint');
+ const lapGrid=c.root.innerHTML.match(/<div class="mgp-season-detail-grid mgp-race-lap-grid" data-class="MotoGP">([\s\S]*?)<h3>Raceresultat/);
+ assert.ok(lapGrid,'MotoGP has a shared lap comparison grid');
+ assert.ok(c.root.innerHTML.indexOf('mgp-season-podium')<c.root.innerHTML.indexOf('mgp-race-lap-grid'),'lap grid follows podium');
+ assert.match(lapGrid[1],/data-mgp-lap-session="race"[\s\S]*data-mgp-lap-session="q2"[\s\S]*data-mgp-lap-session="sprint"/,'race, qualifying and sprint share one grid in order');
  assert.match(c.root.innerHTML,/Poäng/,'race classification shows point column');
  assert.match(c.root.innerHTML,/Sprint Ace/,'sprint fastest rider is rendered');
  assert.match(c.root.innerHTML,/1:31.123/,'sprint fastest time is rendered');
@@ -141,6 +143,8 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto2 does not show sprint tile');
  c._click({target:clickTarget('data-mgp-season-category','Moto3')});
  assert.doesNotMatch(c.root.innerHTML,/<span>Sprint<b>/,'Moto3 does not show sprint tile');
+ assert.match(c.root.innerHTML,/mgp-race-lap-grid" data-class="Moto3"/,'Moto3 uses the two-column lap grid');
+ assert.doesNotMatch(c.root.innerHTML,/data-mgp-lap-session="sprint"/,'Moto3 has no sprint comparison');
  assert.match(c.root.innerHTML,/Moto3 Pole/,'Moto3 has its own qualifying rider');
  assert.match(c.root.innerHTML,/1:47.210/,'Moto3 has its own qualifying time');
  assert.match(c.root.innerHTML,/Moto3 Winner/,'Moto3 race result from Moto3 source');
