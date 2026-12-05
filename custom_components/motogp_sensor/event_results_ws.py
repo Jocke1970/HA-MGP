@@ -239,6 +239,7 @@ def _session_rows(raw: dict[str, Any]) -> list[dict[str, Any]]:
         rows.append({
             "position": item.get("position"),
             "rider": str(item.get("rider") or "")[:100],
+            "nation": str(item.get("nation") or "")[:8],
             "team": str(item.get("team") or "")[:100],
             "time": str(item.get("time") or "")[:40],
             "gap": str(item.get("gap") or "")[:40],
