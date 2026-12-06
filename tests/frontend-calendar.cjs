@@ -267,7 +267,7 @@ const ctx={Date:Clock,console,document:{createElement:()=>({setAttribute(){},tex
  let hero=()=>h.root.innerHTML.match(/<section class="mgp-off-hero"[\s\S]*?<\/section>/)?.[0]||'';
  assert.match(hero(),/data-mgp-mode="championship"/);
  assert.match(hero(),/Second Hero[\s\S]*Champion Hero[\s\S]*Third Hero/);
- assert.match(hero(),/🇪🇸Champion Hero/);
+ assert.match(hero(),/aria-label="Nation: ESP">🇪🇸<\/span>Champion Hero/);
  assert.match(hero(),/200 p/);
  hs['sensor.motogp_rider_standings'].attributes.standings_season_id='wrong-season';
  h._render();assert.doesNotMatch(hero(),/Champion Hero/,'no cross-season podium');
